@@ -77,19 +77,15 @@ continuation_gap_s = 4  # fallback only: the primary path reads the focused
                        # 0 = never stitch blind
 
 [retain]
-# Experiment data collected for the streaming merge-rule decision, not a
-# feature: every dictation's audio is saved post-paste (same
-# non-interference slot as the vad shadow) so mine_merge_rule.py can replay
-# the chunked streaming pipeline offline against the full-clip transcript.
-# WAV names match vad_shadow.log's "wav" field. Real streaming is shelved
-# (LOG.md 2026-08-27, corrected felt-latency win too small to justify the
-# build) - left running rather than torn out in case that changes. If it's
-# not worth keeping unused: set max_mb = 0 and delete the directory.
+# Every dictation's audio is saved after the paste, so offline tests (regex
+# audits, model bake-offs) can replay it. It's real speech, so it stays
+# gitignored. If it's not worth keeping, set max_mb = 0 and delete the
+# directory.
 dir = "retained_audio"  # gitignored
 max_mb = 1000  # hard cap on the directory; oldest WAVs pruned first.
                # 16kHz mono int16 is ~2MB per minute of speech, so a heavy
                # hour-a-day week is ~800MB - the cap should outlast the
-               # collection week, or pruning eats its earliest days.
+               # replay window, or pruning eats its earliest days.
                # 0 disables retention entirely.
 
 [files]

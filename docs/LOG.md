@@ -3,6 +3,18 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-20 — Remove the streaming shadow
+
+Took out the Phase A diagnostic: vad_shadow(), its five Silero passes after
+every paste, the vad_shadow.log write, and the three analysis scripts that
+only read that log (mine_streaming.py, mine_merge_rule.py,
+mine_paragraph_breaks.py). Streaming has been shelved since 2026-08-27 and
+the shadow was only there in case that changed. Audio retention stays, since
+the saved WAVs are the replay corpus for offline tests, but it now runs
+directly after the landed check in its own try/except so a full disk can't
+fail a job. Its comments and the [retain] note no longer call it streaming
+data. Checked by compiling and by the end-to-end job run in the last commit.
+
 ## 2026-12-20 — Remove the LLM polish pass
 
 Deleted polish.py, the polish call and warm-up in transcribe.py, the [polish]

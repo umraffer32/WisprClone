@@ -75,20 +75,13 @@ onboarding work unless explicitly asked.
   gitignored) holds diagnostics and per-job timing lines (`job: audio=…
   whisper=… mode=… paste=…`) plus raw/out diffs whenever clean_text changes
   text.
-- `vad_shadow.log` — one JSON line per dictation with the Silero segment
-  bounds a streaming implementation would have used. Gitignored via `*.log`.
-  Real streaming is shelved (LOG.md 2026-08-27) — the felt-latency win
-  wasn't worth the build. Left running in case that changes.
 - `retained_audio/` — real dictation audio, capped and auto-pruned
-  (`[retain]` in config.toml), collected for the shelved streaming
-  merge-rule decision. Gitignored; see that config section for how to
-  clear it out if it's not worth keeping unused.
-- `analysis_tools/` — `mine_vocab.py` / `mine_streaming.py` /
-  `mine_merge_rule.py` / `mine_paragraph_breaks.py`: offline analysis
-  scripts over the logs above, run by hand, summary output only. Each finds
-  the repo root's `wisprclone.log`/`config.toml` via
-  `BASE = Path(__file__).parent.parent`; the ones that import `transcribe.py`
-  add the repo root to `sys.path` first.
+  (`[retain]` in config.toml). It's the replay corpus for offline tests
+  (regex audits, model bake-offs). Gitignored. That config section says how
+  to clear it out.
+- `analysis_tools/` — `mine_vocab.py`: mines `history.log` for vocabulary
+  candidates, run by hand, summary output only. Finds the repo root's
+  files via `BASE = Path(__file__).parent.parent`.
 - `analysis_tools/results/` — `README.md` is the analysis log: one entry
   per offline test (newest first) with the full tables, where LOG.md keeps
   only the decision. Each dated subfolder holds that day's data and

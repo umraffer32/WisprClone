@@ -1,7 +1,6 @@
 """Model loading and the Transcriber worker thread: whisper, clean, paste, log."""
 
 import ctypes
-import json
 import logging
 import os
 import re
@@ -39,7 +38,6 @@ except (ImportError, OSError) as _e:
 
 import numpy as np
 from faster_whisper import BatchedInferencePipeline, WhisperModel
-from faster_whisper.vad import VadOptions, get_speech_timestamps
 
 # The analysis scripts (analysis_tools/ and its gitignored results/ folders)
 # import these names from transcribe, so the ones this file doesn't use
@@ -150,24 +148,6 @@ def trim_trailing_silence(audio, keep_s=0.25):
     return audio[:end]
 
 
-# --- Phase A streaming shadow: diagnostic only, removed when real streaming lands.
-SHADOW_SILENCE_MS = (300, 400, 500, 700, 1000)
-
-
-def vad_shadow(audio, jobs):
-    """{min_silence_ms: [(start_s, end_s), ...]}, or None if a real job is waiting."""
-    out = {}
-    for ms in SHADOW_SILENCE_MS:
-        if not jobs.empty():
-            return None  # never make a queued dictation wait more than one pass
-        ts = get_speech_timestamps(audio, VadOptions(
-            min_silence_duration_ms=ms, speech_pad_ms=0,
-            min_speech_duration_ms=0, max_speech_duration_s=float("inf")))
-        out[ms] = [(round(t["start"] / 16000, 2), round(t["end"] / 16000, 2))
-                   for t in ts]
-    return out
-
-
 # Both derived from measurement, not tunable feel - so code, not config.toml.
 # 2s: how long the clock boost survives a warm under real desktop load
 # (ambient GPU activity cycles clocks every ~5s and drags it down; the idle
@@ -232,10 +212,8 @@ class Transcriber(threading.Thread):
         self.result_display_s = cfg["paste"]["result_display_s"]
         self.continuation_gap_s = cfg["paste"]["continuation_gap_s"]
         self.normalize_peak = cfg["audio"]["normalize_peak"]
-        # Temporary experiment data (streaming Phase A), not a feature: each
-        # dictation's audio is kept so mine_merge_rule.py can replay the
-        # chunked pipeline offline. Goes away with the shadow; config.toml's
-        # [retain] comment says how to clear it out.
+        # each dictation's audio is kept as the replay corpus for offline
+        # tests. config.toml's [retain] comment says how to clear it out.
         self.retain_dir = base_dir / cfg["retain"]["dir"]
         self.retain_mb = cfg["retain"]["max_mb"]
         # sentence-continuity tracking: the last paste's window, tail (its
@@ -328,7 +306,7 @@ class Transcriber(threading.Thread):
         so this re-warms on that period while status.recording holds,
         giving up at WARM_BOUND_S: PTT audio is median 5.7s / p90 16s, so
         ~15s covers nearly all of it, while a minutes-long toggle must not
-        sustain periodic GPU draw (streaming owns long-recording latency).
+        sustain periodic GPU draw.
         Between warms it polls every 30ms, so a real job - or the recording
         ending, including a too-short discard, which enqueues nothing -
         waits behind at most the one warm already in flight (~0.2s hot).
@@ -350,14 +328,11 @@ class Transcriber(threading.Thread):
                 time.sleep(0.03)
 
     def _retain_audio(self, audio, now):
-        """Saves the exact audio the shadow VAD saw (post-trim,
-        post-normalize) so the logged segment bounds line up with the WAV
-        sample-for-sample. Returns the filename for the shadow record's
-        "wav" field, or None when retention is disabled. Prunes oldest-first
-        past the cap; the name sorts chronologically, which is what makes
-        the sort below a time order."""
+        """Saves the audio the model heard (post-trim, post-normalize) as a
+        16kHz mono WAV. Prunes oldest-first past the cap; the name sorts
+        chronologically, which is what makes the sort below a time order."""
         if not self.retain_mb:
-            return None
+            return
         self.retain_dir.mkdir(exist_ok=True)
         name = f"{now:%Y%m%d_%H%M%S}.wav"
         n = 0
@@ -374,7 +349,6 @@ class Transcriber(threading.Thread):
         while len(wavs) > 1 and total > self.retain_mb * 1_000_000:
             total -= wavs[0].stat().st_size
             wavs.pop(0).unlink()
-        return name
 
     def run(self):
         self._load_word_counts()
@@ -538,38 +512,11 @@ class Transcriber(threading.Thread):
                 if not landed:
                     self.status.result_until = time.monotonic() + self.result_display_s
 
-                # Streaming shadow (Phase A): log the segment bounds streaming
-                # would have used. Post-paste so it can't be felt; bails
-                # between passes when a job waits; own except so it can't
-                # flash the pill.
+                # own try: a full disk must not fail a job that already pasted
                 try:
-                    t3 = time.monotonic()
-                    segs = vad_shadow(audio, self.jobs)
-                    if segs is not None:
-                        s700 = [b for b in segs[700] if b[1] - b[0] >= 0.2]  # headline sans blips
-                        speech = sum(e - s for s, e in s700)
-                        log.info("vad shadow: 700ms segs=%d last=%.1fs longest=%.1fs "
-                                 "pause=%.1fs shadow=%.2fs",
-                                 len(s700), s700[-1][1] - s700[-1][0] if s700 else 0,
-                                 max((e - s for s, e in s700), default=0),
-                                 len(audio) / 16000 - speech, time.monotonic() - t3)
-                        now = datetime.now()
-                        # own try: a full disk must not cost the shadow record
-                        wav = None
-                        try:
-                            wav = self._retain_audio(audio, now)
-                        except Exception:
-                            log.exception("audio retention failed")
-                        rec = {"ts": f"{now:%Y-%m-%d %H:%M:%S}",
-                               "mode": job["mode"], "audio_s": round(len(audio) / 16000, 1),
-                               "whisper_s": round(t1 - t0, 2),
-                               "chars": len(text), "shadow_s": round(time.monotonic() - t3, 2),
-                               "wav": wav,
-                               "segs": {str(ms): [list(b) for b in bs] for ms, bs in segs.items()}}
-                        with open(self.base_dir / "vad_shadow.log", "a", encoding="utf-8") as f:
-                            f.write(json.dumps(rec) + "\n")
+                    self._retain_audio(audio, datetime.now())
                 except Exception:
-                    log.exception("vad shadow failed")
+                    log.exception("audio retention failed")
             except Exception:
                 log.exception("transcription job failed")
                 self.status.flash_error = True
