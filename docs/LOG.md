@@ -3,6 +3,24 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-20 — December review: corrections refreshed, Whisper prompt left alone
+
+A check on what still goes wrong, three months after the app was called done.
+Reading every dictation since 2026-10-30 found a visible wrong word in about 1
+in 20, and most of those were names. The Whisper prompt was the suspect, since
+it dates from September and half its names hardly get said anymore.
+
+Refreshing it turned out not to be worth it. A prompt written around the
+missed names fixed 13 of the 27 on hand. Adding 24 lines to corrections.txt
+fixed 19 with the prompt untouched, and the two together still fixed 19. A
+prompt kept current would catch more new misspellings than corrections do (12
+of the 27 ahead of time, against 8), but across all 1,256 clips it made 7
+worse and 6 better, and it costs an edit and a restart each time the topic
+moves on. Adding the last three pastes to the prompt as context did slightly
+worse than that, 9 against 5. Call: leave the prompt as it is, and give a
+mishearing a corrections.txt line when it shows up. No app code changed.
+Tables in analysis_tools/results/README.md.
+
 ## 2026-12-20 — Start-sound mute checked against first words, left as is
 
 The mute that keeps the start sound out of the recording is timed from the

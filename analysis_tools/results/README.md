@@ -14,6 +14,58 @@ what the disagreements are. Whisper baselines always run through the live
 app path (`Transcriber.pipe` with the app's decode options and prompt;
 hotwords before 2026-09-02).
 
+## 2026-12-20 — Refreshed prompt names vs corrections.txt
+
+Question: most visible mistakes since October are misheard names, and the
+Whisper prompt still carries September's. Does refreshing it fix them? The
+test set is 48 clips with a wrong word whose right version is clear from
+context (27 names, 21 ordinary words), found by reading all 1,256 dictations
+since 10-30. The refreshed prompt names what was being missed (Immich,
+Tiingo, Wazuh, updoc, OnlyOffice and a few more). A second idea, adding the
+last three pastes to the prompt as context, ran alongside. Everything is
+scored as it would paste, with corrections.txt as it was and with 24 checked
+lines added. Under today's prompt the replay reproduced all 48 mistakes and
+1,245 of the 1,256 live pastes exactly.
+
+| names fixed of 27, words fixed of 21 | old corrections | new corrections |
+|---|---:|---:|
+| today's prompt | 0, 0 | 19, 0 |
+| refreshed prompt | 13, 2 | 19, 2 |
+| today's prompt + recent pastes | 5, 1 | 20, 1 |
+| refreshed prompt + recent pastes | 11, 2 | 20, 2 |
+
+Five of the eight names left are Immich, which corrections can't map because
+"image" is a real word. Prompts barely reach it either. One written for
+exactly those eight got two of them, and one that mentions nothing but Immich
+fixed 2 of its 5 clips.
+
+Both columns flatter, since the list and the refreshed prompt were written
+from these same mistakes. Had each been updated the moment a misspelling or a
+name first turned up, corrections would have caught 8 of the 27, the prompt
+12, and the two together 13. The prompt leads there because it covers every
+misspelling of a name, where a correction line covers one. It gives most of
+that lead back on clips that were already right:
+
+| all 1,256 clips, new corrections in | refreshed prompt | today's + recent pastes |
+|---|---:|---:|
+| clips with a word changed | 53 | 90 |
+| spelling only ("all right", split compounds) | 14 | 33 |
+| the rest, read blind: better, worse, can't tell | 6, 7, 26 | 5, 9, 43 |
+| better and worse outside the 48 error clips | 3, 6 | 1, 8 |
+| names inserted where they weren't said | 0 | 0 |
+| clips ending without . ! or ? (today's prompt: 4) | 5 | 18 |
+| wall median (today's prompt: 0.245s) | 0.246s | 0.247s |
+
+The blind read had text and no audio, so "better" means one version made
+sense and the other didn't. Call: leave the prompt alone and fix mishearings
+in corrections.txt as they turn up, which takes no restart. The September
+names do no harm where they are. WisprClone, Fable, SOQ and CLAUDE.md came up
+exactly as often under the prompt that dropped them, so they weren't being
+inserted. Ordinary misheard words hardly move under any prompt (2 of 21), so
+those need a better model or nothing. Scripts: `prompt_vocab_test.py`,
+`prompt_vocab_score.py`, `blind_sheet.py`, `blind_score.py` and
+`forward_check.py` in `2026-12-20/`.
+
 ## 2026-12-20 — Start-sound mute and the first word
 
 Question: does muting the start sound out of the recording cost first words?
