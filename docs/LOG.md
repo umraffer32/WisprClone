@@ -3,6 +3,13 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-20 — "Claude" no longer pastes as "CLAUDE"
+
+The prompt's "CLAUDE.md" had been leaking its capitals into plain "Claude"
+since 2026-09-02, 18 pastes so far. Two corrections.txt lines fix it,
+`CLAUDE=Claude` and then `Claude.md=CLAUDE.md`, in that order. corrections.txt
+is gitignored, so the BUGS.md entry is the only change in the repo.
+
 ## 2026-12-20 — December review: corrections refreshed, Whisper prompt left alone
 
 A check on what still goes wrong, three months after the app was called done.

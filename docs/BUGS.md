@@ -7,6 +7,21 @@ pasted wrong text, or had to be diagnosed and worked around belongs here.
 Newest first, same as LOG.md. Each entry covers symptom, root cause, fix,
 and status.
 
+## 2026-12-20 — "Claude" pasted as "CLAUDE"
+
+18 pastes since 2026-09-02 had the name in capitals, and none before that
+day. That's when "CLAUDE.md" went into the Whisper prompt, and Whisper copies
+the capitals it sees there. Replaying 1,256 clips under a prompt without it
+took the count from 7 to 0.
+
+Fix: two corrections.txt lines, `CLAUDE=Claude` and then
+`Claude.md=CLAUDE.md`. The order matters, because lines apply top to bottom
+and ignore case. Run over all of history.log, the pair fixed every case and
+left every CLAUDE.md mention alone. corrections.txt is gitignored, so the fix
+exists only on this machine.
+
+Status: FIXED.
+
 ## 2026-12-20 — The stutter rule deletes words that were meant
 
 `_STUTTER` in cleanup.py collapses any word said twice in a row. The live
