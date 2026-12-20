@@ -7,6 +7,17 @@ pasted wrong text, or had to be diagnosed and worked around belongs here.
 Newest first, same as LOG.md. Each entry covers symptom, root cause, fix,
 and status.
 
+## 2026-12-20 — Capital letter after "U.S."
+
+"going to a U.S. doctor" pasted as "U.S. Doctor". The sentence-start
+capitalizer in cleanup.py took the period in "U.S." for a sentence end and
+uppercased the next word. It already skipped "a.m.", "e.g.", "i.e.", "etc"
+and "vs", and initials weren't on the list. Fixed by also skipping a period
+that follows a capital-period-capital pair. The only paste in the logs it
+changes is that one.
+
+Status: FIXED.
+
 ## 2026-12-20 — "Claude" pasted as "CLAUDE"
 
 18 pastes since 2026-09-02 had the name in capitals, and none before that

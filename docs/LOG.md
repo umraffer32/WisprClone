@@ -3,6 +3,15 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-20 — Stop capitalizing after initials like "U.S."
+
+The sentence-start capitalizer treated the period in "U.S." as a sentence
+end, so "a U.S. doctor" pasted as "a U.S. Doctor". `_SENT_END` now skips a
+period that follows a capital-period-capital pair, the same way it already
+skips "a.m." and "e.g.". Checked by running old and new clean_text over
+1,702 raw transcripts and 4,328 pasted lines. The only line that changed was
+that one, "U.S. Doctor" to "U.S. doctor".
+
 ## 2026-12-20 — Limit the stutter collapse to short function words
 
 `_STUTTER` collapsed any word said twice in a row, which deleted words that

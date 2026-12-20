@@ -63,8 +63,9 @@ def _collapse_runaway(m, protected):
 # Sentence boundary shared by the two patterns below: end punctuation plus
 # whitespace, except the "." of an ellipsis (Whisper's trailing-off marker:
 # "probably... doesn't" is mid-sentence) or of a common abbreviation ("1050
-# a.m. this morning" pasted as "a.m. This morning", 2026-09-01).
-_SENT_END = r"(?<!\.\.)(?<![apAP]\.[mM])(?<!\be\.g)(?<!\bi\.e)(?<!\betc)(?<!\bvs)[.!?]\s+"
+# a.m. this morning" pasted as "a.m. This morning", 2026-09-01) or of
+# initials ("U.S. doctor" pasted as "U.S. Doctor").
+_SENT_END = r"(?<!\.\.)(?<![apAP]\.[mM])(?<!\be\.g)(?<!\bi\.e)(?<!\betc)(?<!\bvs)(?<!\b[A-Z]\.[A-Z])[.!?]\s+"
 _LEADING_AND = re.compile(rf"(^|{_SENT_END})and\b,?\s*", re.IGNORECASE)
 _SENTENCE_START = re.compile(rf"(^|{_SENT_END})([a-z])")
 
