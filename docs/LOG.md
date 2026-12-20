@@ -3,6 +3,15 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-20 — Start-sound mute checked against first words, left as is
+
+The mute that keeps the start sound out of the recording is timed from the
+first captured audio and not from when the sound plays, so on a cold mic part
+of it lands after the sound is over. Replayed over the 989 clips recorded
+before the sound existed, it changed the opening word in 0.8% of them, and
+timing it to the sound would have saved about 2 of those 8. Call: leave it.
+No code change. Table in analysis_tools/results/README.md.
+
 ## 2026-12-20 — Rotated logs are gitignored now
 
 `.gitignore` only had `*.log`, which doesn't match `wisprclone.log.1`. That

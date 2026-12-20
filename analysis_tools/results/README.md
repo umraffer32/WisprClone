@@ -14,6 +14,28 @@ what the disagreements are. Whisper baselines always run through the live
 app path (`Transcriber.pipe` with the app's decode options and prompt;
 hotwords before 2026-09-02).
 
+## 2026-12-20 — Start-sound mute and the first word
+
+Question: does muting the start sound out of the recording cost first words?
+The app silences 230ms of the buffer, counted from the first captured audio
+block and not from when the sound plays. The mic is asleep at 83% of presses
+and takes 75 to 175ms to wake, so on those presses part of the mute lands
+after the sound has finished. Replayed the first 6s of the 989 retained clips
+recorded before the sound existed, since their openings are intact, with the
+mute applied the way the app does it and with the window ending when the
+sound does. Scored on the first three words of each clip.
+
+| | opening word changed |
+|---|---:|
+| same audio run twice | 0 |
+| today's mute | 8 (0.8%) |
+| mute timed to the sound | 6 (0.6%) |
+
+All 8 came from the 750 clips where the mic would have been asleep, none from
+the 239 where it was awake. Call: no change. The mismatch is real but costs
+under 1 opening in 100, and fixing it would save about 2 of the 8. Data:
+`2026-12-20/cue_mute_replay.py`, `cue_mute_score.py`, `cue_mute_replay.json`.
+
 ## 2026-09-06 — Paragraph-break pause threshold
 
 Question: does pause length between speech segments in long (1-2 minute)
