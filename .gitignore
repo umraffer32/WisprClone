@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 *.log
+*.log.*
 wispr_flow_history.txt
 pill_pos.txt
 corrections.txt

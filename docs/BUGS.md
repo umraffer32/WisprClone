@@ -7,6 +7,18 @@ pasted wrong text, or had to be diagnosed and worked around belongs here.
 Newest first, same as LOG.md. Each entry covers symptom, root cause, fix,
 and status.
 
+## 2026-12-20 — The rotated log was never gitignored
+
+`wisprclone.log` reached its 1MB cap on 2026-09-22 and rotated to
+`wisprclone.log.1` for the first time. `.gitignore` only had `*.log`, which
+doesn't match that name. The file holds 1,102 lines of dictated text and sat
+untracked in a public repo for three months, one `git add -A` away from being
+published. It was never committed, checked against the whole history.
+
+Fix: `.gitignore` gained `*.log.*`.
+
+Status: FIXED.
+
 ## 2026-09-18 — JOUNIVO mic mute recurred; the 09-15/16 fix wasn't the cause
 
 Follow-up to the entry below. The mic muted itself again with no manual

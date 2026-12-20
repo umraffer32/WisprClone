@@ -76,9 +76,10 @@ onboarding work unless explicitly asked.
   redistributable. A missing or unreadable clip disables the cue and logs a
   warning instead of raising.
 - `history.log` — every pasted dictation, timestamped. Seeds the tray word
-  counter. `wisprclone.log` (1MB rotating) holds diagnostics and per-job
-  timing lines (`job: audio=… whisper=… polish=… mode=… polish_status=…
-  paste=…`) plus raw/out diffs whenever polish or clean_text changes text.
+  counter. `wisprclone.log` (1MB, rotating into one `wisprclone.log.1`, both
+  gitignored) holds diagnostics and per-job timing lines (`job: audio=…
+  whisper=… polish=… mode=… polish_status=… paste=…`) plus raw/out diffs
+  whenever polish or clean_text changes text.
 - `vad_shadow.log` — one JSON line per dictation with the Silero segment
   bounds a streaming implementation would have used. Gitignored via `*.log`.
   Real streaming is shelved (LOG.md 2026-08-27) — the felt-latency win

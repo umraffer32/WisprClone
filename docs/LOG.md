@@ -3,6 +3,14 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-20 — Rotated logs are gitignored now
+
+`.gitignore` only had `*.log`, which doesn't match `wisprclone.log.1`. That
+file appeared at the first rotation on 2026-09-22 and holds 1,102 lines of
+dictated text, so for three months it sat one `git add -A` away from this
+public repo. It was never committed. `*.log.*` covers it now. Details in
+BUGS.md.
+
 ## 2026-09-18 — USB mic auto-mute recurred; ruled out both prior suspects
 
 Follow-up to 09-16 below. The mic muted itself again despite the fix. This
