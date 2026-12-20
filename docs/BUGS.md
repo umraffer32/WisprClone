@@ -7,6 +7,25 @@ pasted wrong text, or had to be diagnosed and worked around belongs here.
 Newest first, same as LOG.md. Each entry covers symptom, root cause, fix,
 and status.
 
+## 2026-12-20 — The stutter rule deletes words that were meant
+
+`_STUTTER` in cleanup.py collapses any word said twice in a row. The live
+logs since 2026-08-27 hold seven collapses. Two fixed a real stutter, one was
+a test phrase, one could be read either way, and three broke the sentence:
+"as is is fine" lost a verb, "temporary files files that get deleted" lost a
+noun, and "ding ding ding" came out as one ding.
+
+Root cause: the pattern treats every word the same. Both real stutters were
+on short function words ("to to", "the the"). A doubled noun or a doubled
+"is" was the sentence itself each time.
+
+A narrower pattern, limited to a list of short function words, restored all
+three when replayed over 1,702 raw transcripts and 4,310 pastes. It needs
+"let's" and "just" added to the list first, since both collapsed correctly
+before.
+
+Status: OPEN. The fix is tested offline and not applied.
+
 ## 2026-12-20 — The rotated log was never gitignored
 
 `wisprclone.log` reached its 1MB cap on 2026-09-22 and rotated to
