@@ -39,7 +39,12 @@ three when replayed over 1,702 raw transcripts and 4,310 pastes. It needs
 "let's" and "just" added to the list first, since both collapsed correctly
 before.
 
-Status: OPEN. The fix is tested offline and not applied.
+Status: FIXED. `_STUTTER` now collapses only the short function words
+listed in cleanup.py, "let's" and "just" included. Replayed against the same
+raw transcripts and pastes (1,702 and 4,328 now), the only changes from the
+old pattern were the five lines above: ding ding ding, as is is fine,
+temporary files files, what it is is, and a "Ha ha ha". "let's let's" and
+"just just" still collapse.
 
 ## 2026-12-20 — The rotated log was never gitignored
 

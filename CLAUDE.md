@@ -65,7 +65,8 @@ onboarding work unless explicitly asked.
 - `corrections.txt` — wrong=right word fixes, applied live (no restart).
 - `emphasis_words.txt` — words never collapsed by the stutter-cleanup or
   runaway-repeat regexes (comma or not), one per line, applied live (no
-  restart).
+  restart). The stutter regex only covers a short list of function words,
+  so this mostly matters for those and for 4+ deliberate repeats.
 - `sounds/` — `dictation-start.wav` / `dictation-stop.wav`, Wispr Flow's own
   cue clips (see docs/SETUP.md for where to get them). Gitignored: not
   redistributable. A missing or unreadable clip disables the cue and logs a

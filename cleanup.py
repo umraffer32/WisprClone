@@ -23,16 +23,16 @@ _YOU_KNOW = re.compile(
     r"|,\s*you know\b(?!\s+(?:what|how|that|if|where|when|why|who|the|this|it|i)\b)\s*"
     r"|(?<![\w-])you know\s*,",
     re.IGNORECASE)
-# Collapses an immediate stutter ("I I think", "the the box" -> "I think",
-# "the box"). Keeps the first occurrence's own casing via the backreference.
-# No comma allowed between repeats on purpose: a comma is Whisper's own
-# signal of a spoken pause, which is how deliberate emphasis ("very, very
-# important") differs from a real stutter (words run together, no pause).
-# Residual trade-off: fast, no-pause emphasis ("very very important") still
-# collapses, since there's no punctuation to tell it apart from a stutter.
-# [\w'] rather than \w so contractions count: "let's let's work" sailed
-# through the old pattern (2026-09-01 log). Same class in _RUNAWAY_REPEAT.
-_STUTTER = re.compile(r"\b([\w']+)(?:\s+\1\b)+", re.IGNORECASE)
+# Collapses an immediate stutter on a short function word ("I I think", "the
+# the box" -> "I think", "the box"). Keeps the first occurrence's own casing
+# via the backreference. Limited to this list because every real stutter in
+# the logs was on one, while a doubled noun, verb or "is" was the sentence
+# itself ("as is is fine", "temporary files files that get deleted", "ding
+# ding ding", "what it is is"). No comma allowed between repeats: a comma is
+# Whisper's own signal of a spoken pause ("very, very important").
+_STUTTER = re.compile(
+    r"\b(the|a|an|to|of|in|on|for|and|but|or|so|if|it|i|i'm|i'll|it's|let's|just|we|you|he|she|they|my|your|this|with|at|as|was)"
+    r"(?:\s+\1\b)+", re.IGNORECASE)
 # Whisper occasionally hallucinates one word repeated dozens of times with a
 # comma after each ("Xeon, Xeon, Xeon, ..." x73, 2026-08-28) - the commas make
 # it read as emphasis to _STUTTER, so it sailed through untouched. This

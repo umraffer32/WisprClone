@@ -3,6 +3,19 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-20 — Limit the stutter collapse to short function words
+
+`_STUTTER` collapsed any word said twice in a row, which deleted words that
+were meant: "as is is fine", "temporary files files that get deleted", "ding
+ding ding", "what it is is". Every real stutter in the logs was on a short
+function word, so the pattern now lists those (plus "let's" and "just", which
+collapsed correctly before) and leaves everything else alone. The
+emphasis_words.txt exemption is unchanged. Checked by running old and new
+clean_text over 1,702 raw transcripts and 4,328 pasted lines with the live
+corrections and emphasis files. Exactly five lines differ, all of them the
+cases above plus a "Ha ha ha", and "let's let's" and "just just" still
+collapse.
+
 ## 2026-12-20 — Remove the streaming shadow
 
 Took out the Phase A diagnostic: vad_shadow(), its five Silero passes after

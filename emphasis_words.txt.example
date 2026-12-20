@@ -1,8 +1,8 @@
-# One word per line. A word here is never collapsed by the stutter-cleanup
-# regex, comma or not - use it for words you personally double on purpose
-# for emphasis ("this is very, very good"), and for words English doubles
-# legitimately, which the regex can't tell from a stutter: "now that that's
-# done", "the script I had had written".
+# One word per line. A word here is never collapsed by the repeat cleanup,
+# comma or not. The stutter regex only touches short function words ("the",
+# "to", "and", "I", "so" and a few more), so this list matters for those, for
+# a deliberate "so so good", and for any word you say 4 or more times in a
+# row on purpose, which the runaway-repeat regex would collapse.
 #
 # Copy this file to emphasis_words.txt and fill it in with your own words.
 # emphasis_words.txt is gitignored on purpose, same as corrections.txt.
