@@ -14,6 +14,58 @@ what the disagreements are. Whisper baselines always run through the live
 app path (`Transcriber.pipe` with the app's decode options and prompt;
 hotwords before 2026-09-02).
 
+## 2026-12-20 — TheWhisper vs large-v3-turbo
+
+TheStage AI's fine-tune of large-v3-turbo, so the same size and design as the
+live model, with a word error rate of 5.65 against turbo's 8.75 on the Open
+ASR Leaderboard. Converted to CTranslate2 (float16) and run through the live
+pipeline over all 1,256 clips since 10-30 with the same prompt, decode options
+and library build, so only the model and its own tokenizer differ. The bar for
+switching was written down before any output was seen. Call: stay on turbo.
+
+| | turbo | TheWhisper |
+|---|---:|---:|
+| ordinary misheard words fixed (of 21, bar was 5) | 0 | 3 |
+| misheard names right, old corrections (of 27) | 0 | 5 |
+| misheard names right, new corrections | 19 | 18 |
+| word disagreement (of 26,887 turbo words) | | 2.3% |
+| clips identical after lowercasing/stripping punctuation | | 968 (77%) |
+| clips ending without . ! or ? | 4 | 0 |
+| clips with a digit | 118 | 141 |
+| clips with um/uh, before cleanup | 6 | 150 |
+| clips with "you know" | 32 | 57 |
+| clips saying a phrase twice running, as pasted | 16 | 53 |
+| clips with gonna/wanna/gotta | 26 | 1 |
+| repeat loops, empty outputs, no-speech drops | 0 | 0 |
+| wall median, p95 (100 clips, taking turns) | 0.254s, 0.401s | 0.253s, 0.384s |
+
+Outside the 48 known mistakes, 269 clips changed. 156 of those differed only
+in style (fillers, "gonna" to "going to", digits). Of the other 113, 80 were
+read blind:
+
+| | clips |
+|---|---:|
+| TheWhisper's words make more sense | 5 |
+| turbo's words make more sense | 22 |
+| TheWhisper writes down a stumble turbo leaves out | 24 |
+| turbo writes down a stumble TheWhisper leaves out | 0 |
+| can't tell | 29 |
+
+The stumbles gave some pairs away, so the read was only partly blind. Four of
+the word calls were close enough to be ties, two each way, and dropping them
+leaves 3 and 20. The read also leaves out the known mistakes, where turbo is
+wrong by definition. Scaled to all 113 clips and with its 3 fixes added back,
+the words come to about 10 better and 31 worse.
+
+On 15 of the 18 ordinary words it didn't fix, it wrote the same wrong words as
+turbo. What the fine-tune mostly changed is how literal it is. False starts,
+doubled words and fillers that turbo drops all get written down, which may
+well help a benchmark score and hurts text that gets pasted. Its tokenizer
+swaps 582 rare English tokens for other scripts, so it can't share turbo's.
+Setup and the bar are in `2026-12-20/thewhisper_notes.md`. Scripts:
+`prompt_vocab_test.py`, `prompt_vocab_score.py`, `model_checks.py`,
+`timing.py`, `blind_sheet_model.py` and `blind_score_model.py`.
+
 ## 2026-12-20 — Refreshed prompt names vs corrections.txt
 
 Question: most visible mistakes since October are misheard names, and the

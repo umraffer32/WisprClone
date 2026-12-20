@@ -3,6 +3,24 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-20 — TheWhisper bake-off: rejected, same mishearings plus more stumbles
+
+The ninth model tested against large-v3-turbo since September, and the first
+that could have dropped straight in at the same speed, because it's a
+fine-tune of turbo itself. It scores 5.65 on the Open ASR Leaderboard against
+turbo's 8.75.
+
+It fixed 3 of the 21 ordinary misheard words on hand, where the bar set
+beforehand was 5. On 15 of the other 18 it wrote the same wrong words turbo
+did. In a blind read of 80 changed clips its words made more sense in 5 and
+less in 22, and in another 24 it wrote down a false start or a doubled phrase
+that turbo leaves out. Speed, digits, capitals and final periods were all
+fine. Call: stay on turbo. Nothing in the app changed. Tables in
+analysis_tools/results/README.md.
+
+Model testing stops here. Cohere Transcribe 2, the last candidate on the list,
+takes no prompt and needs a different speech engine, so it was left untested.
+
 ## 2026-12-20 — "Claude" no longer pastes as "CLAUDE"
 
 The prompt's "CLAUDE.md" had been leaking its capitals into plain "Claude"
