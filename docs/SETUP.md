@@ -2,8 +2,6 @@
 
 This is exactly what I did to get WisprClone running on my own machine, in the order I did it, including the two Windows-specific pieces that took real trial and error to figure out. This isn't a general public install guide, see README.md's [Scope](../README.md#scope) section for why, but it's accurate: if you're curious enough to build your own copy anyway, this covers it top to bottom.
 
-One thing worth flagging before you start: `[polish]` (the optional LLM cleanup pass) is off on my machine right now, a trial that's been running since 2026-09-01. The Ollama section below covers why. Everything else here is settled.
-
 ## Prerequisites
 
 - Windows 10 or 11.
@@ -46,7 +44,7 @@ This looks pointless but isn't: it's a byte-for-byte copy of `pythonw.exe` under
 .venv\Scripts\WisprClone.exe wisprclone.py
 ```
 
-Run this from a normal (non-admin) terminal, sitting in the repo root. You should get a tray icon, and pressing the mouse's back button (X2) should record and paste a transcription on release. Get this working before adding elevation, autostart, or polish — it isolates problems to one thing at a time.
+Run this from a normal (non-admin) terminal, sitting in the repo root. You should get a tray icon, and pressing the mouse's back button (X2) should record and paste a transcription on release. Get this working before adding elevation or autostart — it isolates problems to one thing at a time.
 
 One trap to avoid: never launch `pythonw.exe wisprclone.py` directly. It skips the venv wiring entirely and dies with `ModuleNotFoundError`. Always go through the exe you just copied.
 
@@ -111,46 +109,13 @@ If you're comfortable with the command line, the equivalent is faster (though `s
 schtasks /create /tn WisprClone /tr "'C:\path\to\WisprClone\.venv\Scripts\WisprClone.exe' wisprclone.py" /sc onlogon /rl highest
 ```
 
-## Ollama polish — optional, set this up last
-
-Everything above gets you a fully working push-to-talk dictation tool. This section is what I added on top, and it's not required for a minimal setup.
-
-**Install and pull the model:**
-
-```powershell
-ollama pull qwen3.5:9b
-```
-
-I tried a more permissive model here for a few days after finding qwen would quietly sanitize profanity despite an explicit prompt rule to preserve it — an alignment habit that's hard to prompt away. But a same-size replay across 405 real dictations showed the permissive model doing real cleanup work on only 29% of them, against 69% for qwen, with no meaningful latency difference. So the fix isn't the model, it's not trusting the prompt: `_polish` now checks the actual swear count in and out and falls back to the raw transcript if any went missing, the same way it already falls back on a suspicious length ratio, a dropped question, or a whole sentence's content going missing.
-
-I ran qwen2.5 at 7B for a while, then downsized to the 3B version once polish turned out to be the real latency cost in the whole pipeline, not whisper. A replay of the corpus at the time showed 3B no-opping less than 7B did (13% vs 31%) at roughly half the latency, with a small uptick in flagged edits that the guards above already catch and fall back on. In daily use the 3B's edits still read rougher often enough that it wasn't worth the speed, so I switched back to 7B. It's still a real model either way, so it needs some VRAM or RAM alongside whatever whisper is already using — more so on 7B.
-
-The current model is qwen3.5:9b. On 2026-09-01 I replayed 548 real dictations through four models with the exact request the app sends (qwen2.5:7b, qwen3.5:4b, qwen3.5:9b, gemma4:e4b) and read thirty of them blind. The 7b turned out to be the one that rewrites: it deleted a real word from 23% of the outputs the guards accepted, paraphrased, and inverted a meaning or two, all things the prompt forbids and the guards can't see. The 9b did that in 2% of outputs, changed no numbers, kept every swear, and returned 69% of dictations untouched, at about 0.3s more per polish. The 4b was only marginally faster and spelled digits out as words. Gemma matched the 7b's speed with far less damage but reformatted numbers and took twice as long to load cold. One thing to know if you swap in any model from the Qwen 3.5 or Gemma 4 families: they reason by default and burn the whole output budget doing it, so `_polish` sends `"think": false` as a top-level request field.
-
-**Why it exists at all, briefly:** I originally added this pass, then removed it entirely — code and Ollama dependency both — because it added latency for wording changes I didn't actually want most of the time. It came back once the regex-only cleanup step (`clean_text()`) started accumulating one hand-written pattern per quirk faster than felt sustainable. An LLM pass absorbs that whole category of fix in one place instead.
-
-**A real bug worth knowing about if you're calling any local service on Windows:** polish was flat ~2.3-3 seconds slower than it should have been, and the cause wasn't the model. Python's `requests` library resolves `localhost` by trying IPv6 (`::1`) first, and Windows takes about 2 seconds to report that connection refused before it falls back to IPv4, which is where Ollama actually listens. Hardcoding `127.0.0.1` instead of `localhost` cut polish down to its real cost, the model's own inference time. If you're adding any other local HTTP call to this project, use `127.0.0.1`, never the hostname.
-
-**Optional: run Ollama headless.** By default, installing Ollama also starts a tray app with its own icon. If you don't want that, you can run just the server, windowless, from a `.vbs` file in your Startup folder (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`):
-
-```vbscript
-CreateObject("WScript.Shell").Run """C:\path\to\ollama.exe"" serve", 0, False
-```
-
-Then remove (or rename) Ollama's own Startup shortcut so its tray app doesn't also launch. WisprClone only ever talks to `127.0.0.1:11434`, so it doesn't care which way Ollama is running.
-
-Once more, plainly: `[polish]` is currently `enabled = false` for me — off as a trial since 2026-09-01, after a review of 548 real dictations showed it changed nothing in 69% of them and only punctuation in another 14%, not worth the extra second it cost on longer dictations. The model and guardrails above are still exactly as described and still get pulled and configured; flipping `enabled` back to `true` and restarting is all it takes to turn it back on. Don't take any of this as a finished feature either way.
-
 ## Verifying it all works
 
 - Tray icon appears, and hovering it shows a word count for today and all-time.
 - Press-and-release the push-to-talk button (X2 by default) transcribes and pastes.
 - Tap Right Ctrl to enter toggle mode for longer dictation; tap it again to stop.
-- If polish is set up, check `wisprclone.log` after a toggle dictation — it logs a diff whenever polish actually changes the text, so you can see what it's doing.
 
 ## Troubleshooting
-
-**Polish silently pastes raw, unpolished text.** Most likely `ollama.exe serve` isn't running — there's no tray icon anymore to hint at this if you went headless. Check with `curl http://127.0.0.1:11434/api/tags`; if that fails, Ollama isn't up.
 
 **The app won't start, or crashes right after you edit config.toml.** There's no defaults handling — every config key is read directly, so a missing or misspelled key throws a raw `KeyError` at startup. Diff your file against the one that shipped with the repo.
 

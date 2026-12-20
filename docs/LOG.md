@@ -3,6 +3,18 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-20 — Remove the LLM polish pass
+
+Deleted polish.py, the polish call and warm-up in transcribe.py, the [polish]
+section of config.toml, the requests dependency, and the four analysis
+scripts that only drove Ollama. The pass had been off since 2026-09-01 and the
+trial never turned up a reason to bring it back, so keeping the code meant
+keeping a prompt, guards and a second service nobody ran. The job log line
+is now `job: audio=… whisper=… mode=… paste=…`, with paste timed from the end
+of cleanup. The cleanup re-exports in transcribe.py stay because gitignored
+scripts import them. Checked by compiling every touched file and running a
+real job through the Transcriber loop (see the last commit's check).
+
 ## 2026-12-20 — TheWhisper bake-off: rejected, same mishearings plus more stumbles
 
 The ninth model tested against large-v3-turbo since September, and the first

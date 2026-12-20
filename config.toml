@@ -76,38 +76,6 @@ continuation_gap_s = 4  # fallback only: the primary path reads the focused
                        # heuristic (same window, recent) instead.
                        # 0 = never stitch blind
 
-[polish]
-enabled = false         # LLM cleanup pass on dictations from either mode.
-                        # Off since 2026-09-01 as a trial: over 548 real
-                        # polished dictations the 9b changed nothing in 69%
-                        # and only punctuation in another 14%, so the pass
-                        # cost ~1s per dictation over min_audio_s for word
-                        # level edits on about one in ten. Flip back to true
-                        # (and restart) to re-enable; the model stays pulled.
-min_audio_s = 8         # skip polish under this many seconds of audio - pure
-                        # latency protection so quick bursts keep feeling
-                        # instant (polish costs ~0.4-0.6s on a short clip).
-                        # Started at 5 (tax noticeable on 5-8s clips), went
-                        # to 10, settled at 8 - all same-day feel tuning.
-model = "qwen3.5:9b"    # served locally by Ollama at 127.0.0.1:11434 -
-                        # switched from qwen2.5:7b-instruct 2026-09-01 after a
-                        # 548-dictation replay showed the 7b paraphrasing past
-                        # the prompt (a real word deleted in 23% of accepted
-                        # outputs, meanings inverted) and the 9b nearly never
-                        # (2%), at ~0.3s more per polish. The request sends
-                        # "think": false, or this model reasons instead of
-                        # answering. The other polish models tried were
-                        # removed from Ollama 2026-09-02; this is the only one
-                        # pulled, and it stays while the polish-off trial runs.
-timeout_s = 30          # covers the worst case max_recording_s allows: a 300s
-                        # dictation polishes in ~16-18s measured on the 7b,
-                        # ~20s by the 9b's fit, so 30 leaves headroom
-                        # (re-derive if max_recording_s changes). An
-                        # Ollama that isn't running fails on connect instantly
-                        # regardless of this value.
-min_ratio = 0.4         # reject the polish result outside [min_ratio, max_ratio]
-max_ratio = 2.5         # of the original length - likely means the model misbehaved
-
 [retain]
 # Experiment data collected for the streaming merge-rule decision, not a
 # feature: every dictation's audio is saved post-paste (same

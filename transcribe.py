@@ -1,4 +1,4 @@
-"""Model loading and the Transcriber worker thread: whisper, clean, polish, paste, log."""
+"""Model loading and the Transcriber worker thread: whisper, clean, paste, log."""
 
 import ctypes
 import json
@@ -9,7 +9,6 @@ import sys
 import threading
 import time
 import wave
-from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
@@ -39,26 +38,19 @@ except (ImportError, OSError) as _e:
     log.warning("import av failed (%s); stubbed it so faster_whisper can load", _e)
 
 import numpy as np
-import requests
 from faster_whisper import BatchedInferencePipeline, WhisperModel
 from faster_whisper.vad import VadOptions, get_speech_timestamps
 
 # The analysis scripts (analysis_tools/ and its gitignored results/ folders)
 # import these names from transcribe, so the ones this file doesn't use
-# itself - _FILLER, _STUTTER, _RUNAWAY_REPEAT, _GUARD_STOP, _SENT_SPLIT -
-# are imported here only to keep those scripts working.
+# itself - _FILLER, _STUTTER, _RUNAWAY_REPEAT - are imported here only to
+# keep those scripts working.
 from cleanup import (_FILLER, _RUNAWAY_REPEAT, _STUTTER, _proper_nouns,
                      clean_text, join_segments)
 from clipboard import Clipboard
 from focus import (caret_visible, focused_editable, focused_text,
                    foreground_window, is_terminal, needs_leading_space,
                    paste_blocked)
-from polish import POLISH_PROMPT, _GUARD_STOP, _SENT_SPLIT, _SWEARS, _lost_sentence
-
-# a machine-wide HTTP_PROXY would reroute the Ollama call (no automatic
-# loopback bypass for 127.0.0.1 on Windows) - never trust proxy env vars
-_ollama = requests.Session()
-_ollama.trust_env = False
 
 # one set of decoder options for both the GPU and CPU-fallback calls, so an
 # anti-hallucination tweak can't land on one path and miss the other.
@@ -240,7 +232,6 @@ class Transcriber(threading.Thread):
         self.result_display_s = cfg["paste"]["result_display_s"]
         self.continuation_gap_s = cfg["paste"]["continuation_gap_s"]
         self.normalize_peak = cfg["audio"]["normalize_peak"]
-        self.polish_cfg = cfg["polish"]
         # Temporary experiment data (streaming Phase A), not a feature: each
         # dictation's audio is kept so mine_merge_rule.py can replay the
         # chunked pipeline offline. Goes away with the shadow; config.toml's
@@ -358,86 +349,6 @@ class Transcriber(threading.Thread):
                     return
                 time.sleep(0.03)
 
-    def _warm_polish(self):
-        """Bare model-load request: no prompt, so no generation and none of
-        _polish's guards, and its own generous timeout - a cold load off disk
-        takes far longer than the warm generations timeout_s is sized for."""
-        try:
-            _ollama.post("http://127.0.0.1:11434/api/generate", json={
-                "model": self.polish_cfg["model"], "keep_alive": "24h",
-                "think": False,
-                # same num_ctx as _polish, or this warmup loads the model at
-                # Ollama's 4096 default and the first real polish pays a full
-                # reload mid-dictation (~4s, measured)
-                "options": {"num_ctx": 8192},
-            }, timeout=120)
-        except Exception as e:
-            log.warning("polish warmup failed (%s); first toggle dictation "
-                        "may be slow or unpolished", e)
-
-    def _polish(self, text):
-        """LLM cleanup for long dictations (min_audio_s and up, either mode) -
-        false starts, run-on sentences. Any failure (Ollama down, timeout, suspicious
-        output length) falls back to the raw transcript rather than risk
-        losing or corrupting the dictation. Returns (text, status); status
-        distinguishes a real no-edit-needed pass ("ok") from a fallback
-        ("timeout"/"error"/etc.) since both look identical in the pasted
-        text - the job log line is where the difference has to show up."""
-        p = self.polish_cfg
-        try:
-            # 127.0.0.1, NOT localhost: Windows tries IPv6 ::1 first and eats
-            # ~2s falling back to IPv4, where Ollama actually listens
-            r = _ollama.post("http://127.0.0.1:11434/api/generate", json={
-                "model": p["model"], "stream": False, "keep_alive": "24h",
-                "prompt": POLISH_PROMPT + text,
-                # think: Qwen 3.5 (and Gemma 4) reason by default and spend
-                # the whole num_predict budget doing it, returning an empty
-                # response (2026-09-01 replay). Top-level field, not an
-                # option; models without a thinking mode accept and ignore it.
-                "think": False,
-                # num_ctx: Ollama's runtime default is 4096 tokens, which a
-                # max-length dictation approaches; overflow silently truncates
-                # the FRONT of the prompt - the instructions - leaving the
-                # model free-running on bare dictation text.
-                # num_predict: the ratio guard below rejects anything past
-                # max_ratio of the input anyway (~4 chars/token, 64-token
-                # floor for tiny inputs), so cap generation there - unbounded,
-                # a runaway ran 170s / 25k chars before the guard saw it
-                "options": {"temperature": 0, "num_ctx": 8192,
-                            "num_predict": max(64, int(len(text) / 4 * p["max_ratio"]))},
-            }, timeout=p["timeout_s"])
-            r.raise_for_status()
-            polished = r.json()["response"].strip()
-            ratio = len(polished) / max(1, len(text))
-            if not polished or not (p["min_ratio"] <= ratio <= p["max_ratio"]):
-                log.warning("polish output length suspicious (ratio %.2f), using raw", ratio)
-                return text, "suspicious"
-            if polished.count("?") < text.count("?"):
-                # a dropped short question passes the ratio guard easily
-                log.warning("polish dropped a question, using raw")
-                return text, "dropped_question"
-            if Counter(_SWEARS.findall(text.lower())) - Counter(
-                    _SWEARS.findall(polished.lower())):
-                # counts, not presence: "shit" twice in, once out is a loss
-                log.warning("polish dropped profanity, using raw")
-                return text, "dropped_profanity"
-            lost = _lost_sentence(text, polished)
-            if lost:
-                log.warning("polish dropped a sentence (%r), using raw", lost)
-                return text, "dropped_sentence"
-            return polished, "ok"
-        except requests.Timeout:
-            log.exception("polish timed out, using raw text")
-            # a post-eviction cold model load is the likely cause; re-warm in
-            # the background so the next dictation gets polished
-            threading.Thread(target=self._warm_polish, daemon=True).start()
-            self.status.flash_error = True
-            return text, "timeout"
-        except Exception:
-            log.exception("polish pass failed, using raw text")
-            self.status.flash_error = True
-            return text, "error"
-
     def _retain_audio(self, audio, now):
         """Saves the exact audio the shadow VAD saw (post-trim,
         post-normalize) so the logged segment bounds line up with the WAV
@@ -480,12 +391,6 @@ class Transcriber(threading.Thread):
                 self.status.flash_error = True
         self.status.ready = True
         log.info("model ready on %s", self.status.device)
-        if self.polish_cfg["enabled"]:
-            # background: don't delay readiness for a model only dictations
-            # over min_audio_s need. A cold Ollama load is the 3s+ delay the
-            # first of those would otherwise pay.
-            threading.Thread(target=self._warm_polish, daemon=True).start()
-
         while True:
             job = self.jobs.get()
             if "warm" in job:
@@ -504,26 +409,13 @@ class Transcriber(threading.Thread):
                     _proper_nouns(self.cfg.get("prompt"), self.corrections))
                 text = clean_text(whisper_text, self.corrections, self.emphasis_words)
                 if text != whisper_text:
-                    # same two-line shape as the polish diff so the regex
-                    # layer's edits are auditable too; the different lead-in
-                    # keeps it out of mine_polish.py's block parser
+                    # raw and out on separate lines so the regex layer's
+                    # edits are auditable
                     log.info("clean_text changed text:\n  raw: %s\n  out: %s",
                              whisper_text, text)
                 if not text:
                     continue  # silence/hallucination: paste nothing
                 t1 = time.monotonic()
-                # duration decides polish, not which hotkey started the
-                # recording - short bursts stay instant, anything longer
-                # gets cleaned regardless of mode
-                polish_status = "skipped"
-                polish_raw = None
-                if (self.polish_cfg["enabled"]
-                        and len(audio) / 16000 >= self.polish_cfg["min_audio_s"]):
-                    polish_raw = text
-                    text, polish_status = self._polish(text)
-                    if text == polish_raw:
-                        polish_raw = None
-                t2 = time.monotonic()
                 self.status.last_text = text
                 self.status.add_words(text)
                 with open(self.history, "a", encoding="utf-8") as f:
@@ -589,16 +481,9 @@ class Transcriber(threading.Thread):
                 else:
                     log.warning("paste blocked by an open menu; offering repaste")
                     t3 = time.monotonic()
-                # both logged only now so paste= reaches the Ctrl+V;
-                # mine_polish.py needs the diff block immediately before its
-                # job line (the continuation line would otherwise split them)
-                if polish_raw is not None:
-                    log.info("polish changed text:\n  raw: %s\n  out: %s",
-                             polish_raw, text)
-                log.info("job: audio=%.1fs whisper=%.2fs polish=%.2fs mode=%s "
-                         "polish_status=%s paste=%.2fs",
-                         len(audio) / 16000, t1 - t0, t2 - t1, job["mode"],
-                         polish_status, t3 - t2)
+                # logged only now so paste= reaches the Ctrl+V
+                log.info("job: audio=%.1fs whisper=%.2fs mode=%s paste=%.2fs",
+                         len(audio) / 16000, t1 - t0, job["mode"], t3 - t1)
                 if pastable:
                     # a skipped paste must not update continuation state:
                     # the field never got this text, so the next dictation
@@ -677,7 +562,7 @@ class Transcriber(threading.Thread):
                             log.exception("audio retention failed")
                         rec = {"ts": f"{now:%Y-%m-%d %H:%M:%S}",
                                "mode": job["mode"], "audio_s": round(len(audio) / 16000, 1),
-                               "whisper_s": round(t1 - t0, 2), "polish_s": round(t2 - t1, 2),
+                               "whisper_s": round(t1 - t0, 2),
                                "chars": len(text), "shadow_s": round(time.monotonic() - t3, 2),
                                "wav": wav,
                                "segs": {str(ms): [list(b) for b in bs] for ms, bs in segs.items()}}

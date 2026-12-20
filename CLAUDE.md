@@ -2,11 +2,10 @@
 
 Local push-to-talk dictation for Windows. Hold the mouse X2 button to record,
 release to transcribe (faster-whisper on CUDA) and paste into the focused app.
-Tap Right Ctrl to toggle long-form recording. Dictations over min_audio_s
-(either mode) can also get an LLM polish pass through a local Ollama model;
-that pass is switched off in config.toml since 2026-09-01 as a trial (see
-LOG.md), so the app currently makes no Ollama calls at all.
-Everything runs on this machine; no dictation audio or text leaves it.
+Tap Right Ctrl to toggle long-form recording. The text is cleaned by
+deterministic regexes only. The LLM polish pass was removed 2026-12-20 (see
+LOG.md). Everything runs on this machine. No dictation audio or text leaves
+it, and the app makes no network calls at all.
 
 Personal tool, not a planned public release (see README.md's Scope section —
 weighed against Handy, the most popular free Wispr Flow alternative, and
@@ -35,8 +34,7 @@ onboarding work unless explicitly asked.
   `Ducker` (lowers other apps' volume while the mic is hot) and `Cue`
   (plays the sounds/ clips via winsound on record start/stop).
 - `transcribe.py` — `Transcriber` thread: normalize/trim, whisper, then
-  `cleanup.py`'s join and regex pass, the LLM polish call (duration-gated,
-  mode-agnostic; prompt and output guards in `polish.py`), continuation
+  `cleanup.py`'s join and regex pass, continuation
   stitching and the paste through `clipboard.py`, the landed check that
   offers click-to-repaste, history.log and job-line logging. Also
   `Status`, the state shared with the recorder and UI, and
@@ -47,9 +45,6 @@ onboarding work unless explicitly asked.
   the batched pipeline puts at a mid-sentence chunk cut) and the regex
   `clean_text()` (fillers, stutters, runaway repeats, leading "and",
   sentence casing, corrections.txt, short-fragment period strip).
-- `polish.py` — `POLISH_PROMPT` and the polish output guards (`_SWEARS`,
-  `_lost_sentence`). No model imports, so a script can take the prompt
-  without paying transcribe.py's faster-whisper/CUDA startup.
 - `clipboard.py` — `Clipboard`: saves the prior clipboard, writes the text,
   sends Ctrl+V, puts the prior contents back, and marks everything it
   writes as excluded from Clipboard History and cloud sync. The prior-
@@ -78,8 +73,8 @@ onboarding work unless explicitly asked.
 - `history.log` — every pasted dictation, timestamped. Seeds the tray word
   counter. `wisprclone.log` (1MB, rotating into one `wisprclone.log.1`, both
   gitignored) holds diagnostics and per-job timing lines (`job: audio=…
-  whisper=… polish=… mode=… polish_status=… paste=…`) plus raw/out diffs
-  whenever polish or clean_text changes text.
+  whisper=… mode=… paste=…`) plus raw/out diffs whenever clean_text changes
+  text.
 - `vad_shadow.log` — one JSON line per dictation with the Silero segment
   bounds a streaming implementation would have used. Gitignored via `*.log`.
   Real streaming is shelved (LOG.md 2026-08-27) — the felt-latency win
@@ -89,13 +84,11 @@ onboarding work unless explicitly asked.
   merge-rule decision. Gitignored; see that config section for how to
   clear it out if it's not worth keeping unused.
 - `analysis_tools/` — `mine_vocab.py` / `mine_streaming.py` /
-  `mine_merge_rule.py` / `mine_polish.py` / `mine_polish_3b.py` /
-  `mine_segment_polish.py` / `mine_ollama_parallel.py` /
-  `mine_paragraph_breaks.py`: offline analysis scripts over the logs
-  above, run by hand, summary output only. Each finds the repo root's
-  `wisprclone.log`/`config.toml` via `BASE = Path(__file__).parent.parent`;
-  the four that import from the repo root (`transcribe.py`, or just
-  `polish.py` for `mine_polish_3b.py`) add it to `sys.path` first.
+  `mine_merge_rule.py` / `mine_paragraph_breaks.py`: offline analysis
+  scripts over the logs above, run by hand, summary output only. Each finds
+  the repo root's `wisprclone.log`/`config.toml` via
+  `BASE = Path(__file__).parent.parent`; the ones that import `transcribe.py`
+  add the repo root to `sys.path` first.
 - `analysis_tools/results/` — `README.md` is the analysis log: one entry
   per offline test (newest first) with the full tables, where LOG.md keeps
   only the decision. Each dated subfolder holds that day's data and
@@ -123,13 +116,6 @@ onboarding work unless explicitly asked.
 - Single instance is enforced by a named mutex; the old process must be gone
   before a new launch does anything.
 
-## External dependencies not in requirements.txt
-
-Ollama must be running at 127.0.0.1:11434 with the model named in
-`[polish]` pulled, or polish silently falls back to raw text (by design —
-a failed polish must never lose a dictation). Always address it as
-127.0.0.1, never localhost: Windows eats ~2s per request trying IPv6 first.
-
 ## Conventions
 
 - LOG.md gets an entry for any meaningful commit: what changed and why,
@@ -149,8 +135,7 @@ a failed polish must never lose a dictation). Always address it as
   interactive git to untangle a mixed diff afterward). Pushing is separate
   and only happens on request.
 - Config knobs belong in config.toml; internal sanity thresholds stay in code.
-- clean_text() regexes are one-quirk-per-pattern; check the polish pass
-  before adding another.
+- clean_text() regexes are one-quirk-per-pattern.
 - Docs (CLAUDE.md, README.md, docs/SETUP.md) must stay consistent with the code
   on every push — check before pushing, fix in the same commit, never a
   later cleanup pass. This has failed twice: once by searching a commit's
