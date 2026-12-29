@@ -115,16 +115,37 @@ def focused_text():
     return None
 
 
+def _chromium_field_empty():
+    """True when the focused control is a Chromium field with nothing typed
+    in it. Its text pattern can't say so: an empty box reads as a lone
+    U+FFFC (YouTube) or as its grey hint text (Gmail's "Search mail"). Its
+    value pattern holds only what was typed. Limited to Chromium because
+    that's where an empty value was checked to mean an empty box."""
+    try:
+        from comtypes.gen import UIAutomationClient as UIA
+        el = _get_uia().GetFocusedElement()
+        if el.CurrentFrameworkId != "Chrome":
+            return False
+        pat = el.GetCurrentPattern(10002)  # UIA_ValuePatternId
+        return bool(pat) and not pat.QueryInterface(
+            UIA.IUIAutomationValuePattern).CurrentValue
+    except Exception:
+        log.debug("UIA value read failed", exc_info=True)
+        return False
+
+
 def needs_leading_space(field):
-    """True when a paste into `field` (as read by focused_text()) needs a
-    space in front of it so the words don't run together with what's
-    already there. An empty field, or one already ending in whitespace,
-    doesn't. Chromium reports an empty text box as a lone U+FFFC (its
-    placeholder for a non-text object), so that counts as empty too. An
-    unreadable field (None) keeps the space: a stray space is invisible and
-    send boxes trim it, glued words corrupt the dictation."""
-    return field is None or (bool(field.strip("\ufffc"))
-                             and not field[-1].isspace())
+    """True when a paste into the focused control, whose text focused_text()
+    read as `field`, needs a space in front of it so the words don't run
+    together with what's already there. An empty field, or one already
+    ending in whitespace, doesn't. An unreadable field (None) keeps the
+    space: a stray space is invisible and send boxes trim it, glued words
+    corrupt the dictation."""
+    if field is None:
+        return True
+    if not field or field[-1].isspace():
+        return False
+    return not _chromium_field_empty()
 
 
 # GUI_INMENUMODE | GUI_SYSTEMMENUMODE | GUI_POPUPMENUMODE (winuser.h)

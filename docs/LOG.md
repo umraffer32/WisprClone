@@ -3,6 +3,18 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-29 — Ask the value pattern whether a field is empty
+
+Gmail's empty search box reads as its hint text, "Search mail", so the U+FFFC
+rule from earlier the same day missed it. Matching hint strings would mean
+chasing one site at a time. The ValuePattern holds only what was typed and
+was empty for Gmail and for every empty input on the local test page, so
+`needs_leading_space()` checks that and the U+FFFC rule is gone. It only
+applies to Chromium, the one engine where an empty value was checked to mean
+an empty box. The wrong answer elsewhere would glue words together. In the
+rich-text and address boxes open at the time, value and text matched. The
+extra read takes under 1ms.
+
 ## 2026-12-29 — Treat a lone U+FFFC as an empty field
 
 Dictating into YouTube's empty search box added a leading space, because

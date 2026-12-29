@@ -7,6 +7,20 @@ pasted wrong text, or had to be diagnosed and worked around belongs here.
 Newest first, same as LOG.md. Each entry covers symptom, root cause, fix,
 and status.
 
+## 2026-12-29 — Leading space in Gmail's empty search box
+
+Symptom: the same stray space as the YouTube entry below, minutes after that
+fix, in Gmail's search box. Root cause: Chromium's TextPattern read the empty
+box as "Search mail", its grey hint text, so the U+FFFC rule didn't match.
+The box's ValuePattern read as an empty string at the same moment. Fix:
+`focus.needs_leading_space()` now asks the ValuePattern whether a Chromium
+field is empty, which covers both sites and replaces the U+FFFC rule. Run
+against the real Gmail box: no space when empty, a space after "hello", none
+after "hello ", and none again once cleared.
+
+Status: FIXED, confirmed live the same day in Gmail and YouTube, and in
+Claude's message box, where a second dictation still gets its space.
+
 ## 2026-12-29 — Leading space in empty Chromium text boxes
 
 Symptom: dictating into YouTube's empty search box put a space in front of
