@@ -119,9 +119,12 @@ def needs_leading_space(field):
     """True when a paste into `field` (as read by focused_text()) needs a
     space in front of it so the words don't run together with what's
     already there. An empty field, or one already ending in whitespace,
-    doesn't. An unreadable field (None) keeps the space: a stray space is
-    invisible and send boxes trim it, glued words corrupt the dictation."""
-    return field is None or (bool(field) and not field[-1].isspace())
+    doesn't. Chromium reports an empty text box as a lone U+FFFC (its
+    placeholder for a non-text object), so that counts as empty too. An
+    unreadable field (None) keeps the space: a stray space is invisible and
+    send boxes trim it, glued words corrupt the dictation."""
+    return field is None or (bool(field.strip("\ufffc"))
+                             and not field[-1].isspace())
 
 
 # GUI_INMENUMODE | GUI_SYSTEMMENUMODE | GUI_POPUPMENUMODE (winuser.h)

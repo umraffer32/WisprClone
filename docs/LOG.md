@@ -3,6 +3,18 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-29 — Treat a lone U+FFFC as an empty field
+
+Dictating into YouTube's empty search box added a leading space, because
+Chromium reads an empty text box as one U+FFFC instead of an empty string.
+`needs_leading_space()` now counts that as empty. The change is there and not
+in `focused_text()` because the landed check needs the raw read: turned into
+an empty string, a missed paste would fall to the control-type guess, which
+says "landed" for any Edit field, and the repaste pill wouldn't show. A
+U+FFFC after real text still gets the space, since it can be an inline emoji
+or a mention. Checked against the field reads from a local test page plus the
+older empty, trailing-space and unreadable cases.
+
 ## 2026-12-20 — Stop capitalizing after initials like "U.S."
 
 The sentence-start capitalizer treated the period in "U.S." as a sentence

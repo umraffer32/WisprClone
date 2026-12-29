@@ -7,6 +7,20 @@ pasted wrong text, or had to be diagnosed and worked around belongs here.
 Newest first, same as LOG.md. Each entry covers symptom, root cause, fix,
 and status.
 
+## 2026-12-29 — Leading space in empty Chromium text boxes
+
+Symptom: dictating into YouTube's empty search box put a space in front of
+the text. The 2026-08-27 and 2026-09-07 fixes both rely on an empty field
+reading as an empty string. Chromium's TextPattern reports an empty text box
+as a single U+FFFC, its placeholder for a non-text object, so the rule saw
+content and added the space. Reproduced on a local test page in Electron's
+Chromium: plain inputs, search inputs, textareas and a copy of YouTube's
+combobox markup all read that way. Fix: `focus.needs_leading_space()` treats
+a field holding nothing but U+FFFC as empty. Both paste paths call it.
+
+Status: FIXED, confirmed live on YouTube the same day. A field that can't be
+read at all still gets the space on purpose.
+
 ## 2026-12-20 — Capital letter after "U.S."
 
 "going to a U.S. doctor" pasted as "U.S. Doctor". The sentence-start
