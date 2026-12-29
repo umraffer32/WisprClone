@@ -115,16 +115,20 @@ def focused_text():
     return None
 
 
-def _chromium_field_empty():
-    """True when the focused control is a Chromium field with nothing typed
+# UIA framework ids of Chromium (Electron included) and Firefox, the engines
+# where an empty value was checked to mean an empty box
+_BROWSER_FRAMEWORKS = {"Chrome", "Gecko"}
+
+
+def _browser_field_empty():
+    """True when the focused control is a browser field with nothing typed
     in it. Its text pattern can't say so: an empty box reads as a lone
     U+FFFC (YouTube) or as its grey hint text (Gmail's "Search mail"). Its
-    value pattern holds only what was typed. Limited to Chromium because
-    that's where an empty value was checked to mean an empty box."""
+    value pattern holds only what was typed."""
     try:
         from comtypes.gen import UIAutomationClient as UIA
         el = _get_uia().GetFocusedElement()
-        if el.CurrentFrameworkId != "Chrome":
+        if el.CurrentFrameworkId not in _BROWSER_FRAMEWORKS:
             return False
         pat = el.GetCurrentPattern(10002)  # UIA_ValuePatternId
         return bool(pat) and not pat.QueryInterface(
@@ -145,7 +149,7 @@ def needs_leading_space(field):
         return True
     if not field or field[-1].isspace():
         return False
-    return not _chromium_field_empty()
+    return not _browser_field_empty()
 
 
 # GUI_INMENUMODE | GUI_SYSTEMMENUMODE | GUI_POPUPMENUMODE (winuser.h)

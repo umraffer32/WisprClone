@@ -3,6 +3,15 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-29 — Run the empty-value check in Firefox too
+
+The check was Chromium-only until Firefox could be tested. A local page in a
+throwaway Firefox profile settled it: the value was empty for all four empty
+inputs and matched the text in all six filled boxes that expose one, rich
+text and a mention chip included. A contenteditable with no role exposes no
+value there, so it keeps the old rule and gets its space. Other apps stay on
+the old rule until one shows the problem.
+
 ## 2026-12-29 — Ask the value pattern whether a field is empty
 
 Gmail's empty search box reads as its hint text, "Search mail", so the U+FFFC

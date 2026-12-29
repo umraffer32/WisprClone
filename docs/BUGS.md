@@ -7,6 +7,17 @@ pasted wrong text, or had to be diagnosed and worked around belongs here.
 Newest first, same as LOG.md. Each entry covers symptom, root cause, fix,
 and status.
 
+## 2026-12-29 — Leading space in Gmail's search box, Firefox this time
+
+Symptom: with the entry below fixed in Chrome, dictating into Gmail's search
+box in Firefox still added the space. Reading the box back showed it in
+front of the text. Root cause: the empty-value check was limited to Chromium,
+the only engine tested by then, and Firefox reports its framework as
+"Gecko". Fix: the check covers both engines.
+
+Status: FIXED, confirmed live the same day in Firefox on Gmail and YouTube,
+and in Claude's message box, where the space after existing text still works.
+
 ## 2026-12-29 — Leading space in Gmail's empty search box
 
 Symptom: the same stray space as the YouTube entry below, minutes after that
