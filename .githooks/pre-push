@@ -1,0 +1,5 @@
+#!/bin/sh
+# Before every push: the docs name real things, and a cleanup.py change gets replayed.
+python="$(dirname "$(git rev-parse --git-common-dir)")/.venv/Scripts/python.exe"
+"$python" -B .githooks/check_docs.py || exit 1
+"$python" -B .githooks/replay.py || exit 1  # reads the commits being pushed from stdin

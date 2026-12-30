@@ -1,0 +1,5 @@
+#!/bin/sh
+# Before every commit: nothing private goes in, and every past bug stays fixed.
+python="$(dirname "$(git rev-parse --git-common-dir)")/.venv/Scripts/python.exe"
+"$python" -B .githooks/private_files.py || exit 1
+"$python" -B -m unittest discover -b -q -s tests || exit 1
