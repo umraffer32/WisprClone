@@ -89,6 +89,18 @@ onboarding work unless explicitly asked.
   scripts, gitignored since the data quotes dictations.
 - `docs/` — `LOG.md` (commit-keyed change log), `BUGS.md` (incident
   history), `SETUP.md` (build-your-own walkthrough).
+- `tests/` — one check per past bug, for whatever can be tested without a
+  mic, a GPU or a real window. Run them with
+  `.venv\Scripts\python.exe -m unittest discover -b -s tests` (about a second).
+- `.githooks/` — `pre-commit` runs the tests and refuses private files and
+  dictated text (`private_files.py`). `pre-push` checks that the names in the
+  docs still exist (`check_docs.py`) and, when cleanup.py changed, runs every
+  past dictation through the old and new version (`replay.py`). If any come
+  out differently the push stops once and the lines go to `replay.log`
+  (gitignored). Read them, then push again. The hooks have to be switched on
+  in each clone, see SETUP.md.
+- `.github/workflows/tests.yml` — the tests and the docs check on every PR
+  and every push to `main`. The replay stays local, since the dictations do.
 
 ## Launching and restarting — read before touching a running instance
 
@@ -138,6 +150,8 @@ onboarding work unless explicitly asked.
   siblings won't name the new one); once by skipping the check entirely
   because a one-line config flip didn't look big enough to matter. Size is
   not a valid signal — run this unconditionally, on every push, unasked.
+  The pre-push hook only catches names that no longer exist, so the docs
+  still have to be read against the change.
 
 ## Agent dispatch
 

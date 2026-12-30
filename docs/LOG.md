@@ -3,6 +3,30 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-30 — Tests for past bugs, two git hooks and CI
+
+The repo had no tests, hooks or CI. 13 of the bugs in BUGS.md were the text
+cleanup or a stray leading space, so the tests start there, with the record
+button, the start-sound mute and the midnight word count after them. Run on
+cleanup.py from just before the "U.S." and stutter fixes, they fail on those
+bugs. They use unittest, so there's nothing to install. Whisper's accuracy,
+the paste itself, the pill and the driver watchdog inside `tick()` need the
+real machine and still get checked live.
+
+`pre-commit` runs them and refuses private files, because the rotated log sat
+unignored in this public repo for three months. It goes by content as well as
+by name. A commit that repeats more than 10 past dictations word for word is
+stopped, and that catches the same log under any file name.
+
+`pre-push` automates two checks done by hand until now. One is that the names
+in the docs still exist. The other is the old-against-new replay of
+cleanup.py over every past dictation. A cleanup change is supposed to change
+something, so differences stop the push once, for a look, and not again.
+
+CI runs the tests and the docs check on a Windows runner, without the 2 GB of
+NVIDIA packages. The replay can't run there because the dictations never
+leave this machine.
+
 ## 2026-12-29 — Run the empty-value check in Firefox too
 
 The check was Chromium-only until Firefox could be tested. A local page in a

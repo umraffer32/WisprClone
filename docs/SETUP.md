@@ -115,6 +115,18 @@ schtasks /create /tn WisprClone /tr "'C:\path\to\WisprClone\.venv\Scripts\WisprC
 - Press-and-release the push-to-talk button (X2 by default) transcribes and pastes.
 - Tap Right Ctrl to enter toggle mode for longer dictation; tap it again to stop.
 
+## Git hooks
+
+Only needed for committing changes. Git doesn't switch on a repo's hooks by
+itself, so run this once in each clone:
+
+```powershell
+git config core.hooksPath .githooks
+```
+
+After that, every commit runs the tests and refuses private files, and every
+push checks the docs and tries a changed `cleanup.py` on your past dictations.
+
 ## Troubleshooting
 
 **The app won't start, or crashes right after you edit config.toml.** There's no defaults handling — every config key is read directly, so a missing or misspelled key throws a raw `KeyError` at startup. Diff your file against the one that shipped with the repo.

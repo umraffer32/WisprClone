@@ -1,0 +1,28 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install everything but the 2 GB of NVIDIA packages
+        shell: bash
+        run: |
+          grep -v '^nvidia' requirements.txt > no-gpu.txt
+          pip install -r no-gpu.txt
+      - name: Run the tests
+        run: python -m unittest discover -b -s tests
+      - name: Check the names in the docs
+        run: python .githooks/check_docs.py

@@ -1,0 +1,2 @@
+# git runs these with sh, which chokes on Windows line endings
+.githooks/pre-* text eol=lf
