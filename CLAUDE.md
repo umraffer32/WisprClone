@@ -92,7 +92,8 @@ onboarding work unless explicitly asked.
   tour, `wisprclone-tour.mp4`, and in `source/` what builds it (`build.py`),
   down to the narrator's and the dictating voice's recordings. It shows real
   file and function names, log lines and measured numbers, so a rename or a
-  pipeline change dates it.
+  pipeline change dates it. The README plays a 720p copy uploaded to GitHub,
+  so a new render needs a new upload and a new link there.
 - `tests/` — one check per past bug, for whatever can be tested without a
   mic, a GPU or a real window. Run them with
   `.venv\Scripts\python.exe -m unittest discover -b -s tests` (about a second).

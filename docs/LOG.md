@@ -3,7 +3,7 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
-## 2026-12-30 — Add a narrated video tour
+## 2026-12-30 — Add a narrated video tour and play it on the README
 
 `docs/video/wisprclone-tour.mp4` follows one dictation through the app in
 2:28. `source/build.py` builds it with the app's own venv and Chrome. The
@@ -25,6 +25,15 @@ Whisper transcribed the finished file without the script and got every word
 of the narration, and a clean rebuild from `source/` gives the same video.
 The mp4 is 21 MB and stays in git history for good, so a new render is only
 worth committing when something in it is wrong.
+
+The README plays a separate copy, because GitHub won't play a video out of
+the repo and caps an attached one at 10 MB on a free account. That copy is
+720p60 H.264 at crf 29 with 112 kbps sound, 9.7 MB, attached through a comment
+box. A new render means making it again, uploading it and swapping the link.
+
+Reading the README against the code for this found two mistakes. It called X2
+the mouse's back button, as did SETUP.md, and X2 is the forward one. It also
+called the model English-only, when it's the app that's set to English.
 
 ## 2026-12-30 — Tests for past bugs, two git hooks and CI
 

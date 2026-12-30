@@ -44,7 +44,7 @@ This looks pointless but isn't: it's a byte-for-byte copy of `pythonw.exe` under
 .venv\Scripts\WisprClone.exe wisprclone.py
 ```
 
-Run this from a normal (non-admin) terminal, sitting in the repo root. You should get a tray icon, and pressing the mouse's back button (X2) should record and paste a transcription on release. Get this working before adding elevation or autostart — it isolates problems to one thing at a time.
+Run this from a normal (non-admin) terminal, sitting in the repo root. You should get a tray icon, and pressing the mouse's forward button (X2) should record and paste a transcription on release. Get this working before adding elevation or autostart — it isolates problems to one thing at a time.
 
 One trap to avoid: never launch `pythonw.exe wisprclone.py` directly. It skips the venv wiring entirely and dies with `ModuleNotFoundError`. Always go through the exe you just copied.
 

@@ -1,12 +1,16 @@
 # WisprClone
 
+https://github.com/user-attachments/assets/168739e8-862c-4f2d-8517-3735c88b7afb
+
+The 2:28 tour follows one dictation through the app. It starts muted, so turn the sound on.
+
 A local push-to-talk dictation tool for Windows, built as a lighter, private alternative to Wispr Flow. Hold a button, speak, release, and the transcription pastes into whatever's focused. Everything runs on-device: no account, no cloud API, no audio ever leaves the machine.
 
 I built it after hitting Wispr Flow's free-tier limit and deciding a monthly subscription wasn't worth it for what's fundamentally speech-to-text with autopaste. This does the same job locally, with a model I chose and can swap out, and as a side effect nothing I say leaves the machine.
 
 ## What it does
 
-Press and hold the mouse's back button (or a configured key) to record, release to transcribe and paste. A quick tap of Right Ctrl switches into toggle mode instead, for longer dictation where holding a button down isn't practical.
+Press and hold the mouse's forward button (or a configured key) to record, release to transcribe and paste. A quick tap of Right Ctrl switches into toggle mode instead, for longer dictation where holding a button down isn't practical.
 
 While recording, a small translucent pill appears at the bottom of the screen showing a live level meter. If a paste probably missed its target (the focused field, read back afterward, is missing the text that was just pasted), the pill instead offers a click-to-repaste checkmark with a countdown, plus an X to dismiss it early. Both have hover and click feedback built in.
 
@@ -41,6 +45,8 @@ Nothing shares mutable state without a clear owner: the audio buffer belongs to 
 
 **Word counts that survive a restart.** Rather than keeping a running total only in memory, the tray's word counters are seeded on startup by re-parsing `history.log`, so quitting and relaunching the app doesn't lose the count. The daily count checks the date whenever it's read rather than only when a dictation lands, so an idle machine sitting through midnight sees it zero on its own instead of showing yesterday's number until the next restart.
 
+**Old bugs that stay fixed.** Thirteen of the bugs in [BUGS.md](docs/BUGS.md) were small text mistakes, like a stray leading space or a capital after "U.S.", so those got tests first. The tests run before every commit and again on GitHub for every pull request. When I change the text cleanup, a pre-push hook also runs every past dictation through the old and new versions and stops the push once, so I can read the ones that came out differently. That replay only runs on my machine, because the dictations never leave it.
+
 ## Things I tried and reversed
 
 Early versions ran an LLM polish pass over toggle-mode dictation through a local Ollama model, and separately bridged punctuation across consecutive dictations purely on a timer. The first cut of the polish pass got removed entirely, code and Ollama dependency both, once it turned out to add latency for a wording improvement I didn't actually want most of the time. It came back running through a different model with the latency problem actually fixed, then got switched off again just as deliberately: a review of 548 real polished dictations found it changed nothing in 69% of them and only punctuation in another 14%, so it wasn't earning the extra second it cost on longer dictations. It's stayed off since, and two things closed the trial out: a fresh offline replay against a differently-shaped batch of dictations again showed the model barely touching the text, including one case where its only real edit inverted a live self-correction's actual meaning with no guard catching it, and daily use just felt right without it. What's doing polish's old job instead, without the latency or that risk, splits three ways: a rewritten Whisper prompt that fixed missing punctuation and improved vocabulary recall, `corrections.txt` catching mishearings, and a few small deterministic regex cleanups in `clean_text()` for stutters and false starts. On 2026-12-20 I deleted the code, the config section and the Ollama dependency. Git history has them if I'm ever curious. The timer-only bridging got turned off by default early on: it glued together enough unrelated messages in normal chat-style use that the false-positive rate wasn't worth what it fixed. It's back too, now driven by the UI Automation field-read described above instead of a blind timer, with the timer demoted to a fallback for the apps that don't expose readable field text. Both reversals are visible in git history if you want to see the actual back-and-forth.
@@ -52,7 +58,7 @@ Early versions ran an LLM polish pass over toggle-mode dictation through a local
 ## How I have mine set up
 
 - Model: `large-v3-turbo` on CUDA — [SETUP.md](docs/SETUP.md) has the reasoning behind that choice.
-- Push-to-talk on the mouse's X2 (back) button, with a Right Ctrl tap for toggle mode.
+- Push-to-talk on the mouse's X2 (forward) button, with a Right Ctrl tap for toggle mode.
 - Audio ducking on: other apps drop to 1% volume while I'm recording.
 - Start/stop cue on: a short clip marks when recording begins and ends. The recorded buffer mutes for the start clip's own duration so its sound can't bleed into the mic.
 - Mic releases after 10 seconds idle so Windows' mic-in-use indicator clears quickly.
@@ -68,6 +74,6 @@ elevated windows, and a Task Scheduler task instead of a Startup shortcut).
 
 ## Scope
 
-This is a personal tool, built around my own hardware, my own corrections list, and my own habits — not a public release, and not one I'm planning. It's Windows-only by design (the input hook, clipboard handling, and tray icon are all Win32-specific), and the model is English-only.
+This is a personal tool, built around my own hardware, my own corrections list, and my own habits — not a public release, and not one I'm planning. It's Windows-only by design (the input hook, clipboard handling, and tray icon are all Win32-specific), and it only transcribes English.
 
 I looked at what a real public release would take and weighed it against [Handy](https://github.com/cjpais/Handy), the most popular free Wispr Flow alternative (30k+ stars, MIT, a hundred-plus contributors, signed installer, cross-platform, its own test suite). Everything that separates this repo from a real release, packaging, GPU auto-detection, multi-platform support, is exactly what Handy already has, built over years by a team. Chasing that would mean building a worse Handy instead of a sharper tool for myself. So this stays what it actually is: a portfolio piece documenting a specific set of engineering problems (OS-level input suppression, format-aware clipboard handling, UI Automation field reads for continuation-stitching, recovering when Windows revokes trust in an unsigned dependency mid-run) and how I solved them. [SETUP.md](docs/SETUP.md) documents exactly how mine is built and configured, for anyone curious about the approach, not as an onboarding guide for a general audience. [BUGS.md](docs/BUGS.md) has the full incident history behind that list, not just the highlights.
