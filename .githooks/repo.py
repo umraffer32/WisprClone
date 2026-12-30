@@ -5,8 +5,8 @@ import tomllib
 from pathlib import Path
 
 
-def git(*args, **options):
-    return subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", **options).stdout
+def git(*args):
+    return subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8").stdout
 
 
 # the main checkout, where the private files are, even when a hook runs in a linked worktree

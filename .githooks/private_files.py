@@ -9,8 +9,7 @@ QUOTES_ALLOWED = 10  # the docs quote a dictation here and there, a leaked log h
 
 def ignored_but_staged():
     """Files .gitignore keeps out that were added by force."""
-    staged = git("diff", "--cached", "--name-only", "--diff-filter=ACMR")
-    return git("check-ignore", "--no-index", "--stdin", input=staged).splitlines()
+    return git("ls-files", "--cached", "--ignored", "--exclude-standard").splitlines()
 
 
 def dictations_staged():
