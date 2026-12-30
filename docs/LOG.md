@@ -3,6 +3,44 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-30 — Add a narrated video tour and play it on the README
+
+`docs/video/wisprclone-tour.mp4` follows one dictation through the app in
+2:28. `source/build.py` builds it with the app's own venv and Chrome. The
+pill, the spectrogram and the transcript in it come from running the app's
+real code on a real dictation, recorded with WisprClone itself. The narrator
+is Aoede, a Gemini 3.8 Flash text-to-speech voice, read in one take through
+Google AI Studio, because the offline Windows voice in the first cut sounded
+lifeless. Only the script's text went to Google.
+
+Checking the script against the logs corrected it twice. It said Whisper
+writes down your ums, but the real dictation came back without its "um" or
+its doubled "the", and only 15 of 4,176 logged dictations have an "um" in
+the raw text. It also said the idle GPU slowed the first dictation, where
+the 2026-08-27 entry below found it slowed nearly every one. The driver
+watchdog got its first count: four driver updates since September, four
+clean restarts.
+
+Whisper transcribed the finished file without the script and got every word
+of the narration, and a clean rebuild from `source/` gives the same video.
+The mp4 is 21 MB and stays in git history for good, so a new render is only
+worth committing when something in it is wrong.
+
+The README plays a separate copy, because GitHub won't play a video out of
+the repo and caps an attached one at 10 MB on a free account. That copy is
+720p60 H.264 at crf 29 with 112 kbps sound, 9.7 MB, attached through a comment
+box. A new render means making it again, uploading it and swapping the link.
+
+Reading the README against the code for this found two mistakes. It called X2
+the mouse's back button, as did SETUP.md, and X2 is the forward one. It also
+called the model English-only, when it's the app that's set to English.
+
+With the video at the top, the README went from about 2,500 words to 980. Its
+long paragraphs retold stories that this file and BUGS.md already hold in more
+detail, so each is a few sentences now, and four of them link to the full
+entry. The highlight about word counts and the list of personal settings are
+gone. config.toml has those settings, with the reasons in its comments.
+
 ## 2026-12-30 — Tests for past bugs, two git hooks and CI
 
 The repo had no tests, hooks or CI. 13 of the bugs in BUGS.md were the text

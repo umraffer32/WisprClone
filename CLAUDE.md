@@ -88,7 +88,12 @@ onboarding work unless explicitly asked.
   only the decision. Each dated subfolder holds that day's data and
   scripts, gitignored since the data quotes dictations.
 - `docs/` — `LOG.md` (commit-keyed change log), `BUGS.md` (incident
-  history), `SETUP.md` (build-your-own walkthrough).
+  history), `SETUP.md` (build-your-own walkthrough). `video/` holds the 2:28
+  tour, `wisprclone-tour.mp4`, and in `source/` what builds it (`build.py`),
+  down to the narrator's and the dictating voice's recordings. It shows real
+  file and function names, log lines and measured numbers, so a rename or a
+  pipeline change dates it. The README plays a 720p copy uploaded to GitHub,
+  so a new render needs a new upload and a new link there.
 - `tests/` — one check per past bug, for whatever can be tested without a
   mic, a GPU or a real window. Run them with
   `.venv\Scripts\python.exe -m unittest discover -b -s tests` (about a second).
