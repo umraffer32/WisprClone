@@ -35,6 +35,12 @@ Reading the README against the code for this found two mistakes. It called X2
 the mouse's back button, as did SETUP.md, and X2 is the forward one. It also
 called the model English-only, when it's the app that's set to English.
 
+With the video at the top, the README went from about 2,500 words to 980. Its
+long paragraphs retold stories that this file and BUGS.md already hold in more
+detail, so each is a few sentences now, and four of them link to the full
+entry. The highlight about word counts and the list of personal settings are
+gone. config.toml has those settings, with the reasons in its comments.
+
 ## 2026-12-30 — Tests for past bugs, two git hooks and CI
 
 The repo had no tests, hooks or CI. 13 of the bugs in BUGS.md were the text
