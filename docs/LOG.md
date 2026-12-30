@@ -3,6 +3,29 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-30 — Add a narrated video tour
+
+`docs/video/wisprclone-tour.mp4` follows one dictation through the app in
+2:28. `source/build.py` builds it with the app's own venv and Chrome. The
+pill, the spectrogram and the transcript in it come from running the app's
+real code on a real dictation, recorded with WisprClone itself. The narrator
+is Aoede, a Gemini 3.8 Flash text-to-speech voice, read in one take through
+Google AI Studio, because the offline Windows voice in the first cut sounded
+lifeless. Only the script's text went to Google.
+
+Checking the script against the logs corrected it twice. It said Whisper
+writes down your ums, but the real dictation came back without its "um" or
+its doubled "the", and only 15 of 4,176 logged dictations have an "um" in
+the raw text. It also said the idle GPU slowed the first dictation, where
+the 2026-08-27 entry below found it slowed nearly every one. The driver
+watchdog got its first count: four driver updates since September, four
+clean restarts.
+
+Whisper transcribed the finished file without the script and got every word
+of the narration, and a clean rebuild from `source/` gives the same video.
+The mp4 is 21 MB and stays in git history for good, so a new render is only
+worth committing when something in it is wrong.
+
 ## 2026-12-30 — Tests for past bugs, two git hooks and CI
 
 The repo had no tests, hooks or CI. 13 of the bugs in BUGS.md were the text

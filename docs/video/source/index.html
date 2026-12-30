@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WisprClone tour</title>
+<body style="margin:0;background:#132a55">
+<canvas id="stage" width="1920" height="1080"></canvas>
+<script type="module">
+  // Asks render.py which moment to draw, posts the pixels back, repeats.
+  import { canvas, c, W, H } from './props.js';
+
+  const SHUTTER = 0.5 / 60;
+  const film = new OffscreenCanvas(W, H).getContext('2d', { colorType: 'float16', alpha: false });
+
+  function expose({ draw, blurSamples }, time) {
+    const samples = blurSamples(time, SHUTTER);
+    if (samples === 1) return draw(time);
+    for (let i = 0; i < samples; i++) {
+      draw(time + SHUTTER * ((i + 0.5) / samples - 0.5));
+      film.globalAlpha = 1 / (i + 1);
+      film.drawImage(canvas, 0, 0);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.drawImage(film.canvas, 0, 0);
+  }
+
+  try {
+    const scenes = await import('./scenes.js');
+    for (;;) {
+      const { id, time } = await (await fetch('/next')).json();
+      if (id < 0) break;
+      expose(scenes, time);
+      await fetch(`/frame/${id}`, { method: 'POST', body: c.getImageData(0, 0, W, H).data });
+    }
+  } catch (error) {
+    await fetch('/error', { method: 'POST', body: `${error.stack}` });
+  }
+</script>
