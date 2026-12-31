@@ -3,6 +3,32 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-31 — Stop running as admin
+
+The app has run as admin since 2026-08-22, when the button did nothing in a
+Claude CLI terminal. That terminal was open as admin, and Windows hides the
+mouse and keyboard from normal programs while an admin window is in front.
+Its shortcut doesn't open as admin anymore, and the Claude desktop app never
+did.
+
+The 2026-12-30 security review is why it's off now. The app starts at every
+login from a folder any program can edit, so anything bad on this PC could
+have used it to get admin rights. The RUNASADMIN flag is gone from
+`WisprClone.exe`, and the scheduled task went from highest privileges to
+normal ones. Nothing else in the task changed, and no code did.
+
+After the switch, neither of the app's two processes has admin rights, the
+model loads and dictation lands. Starting at login still has to be seen on
+the next reboot.
+
+The cost is no dictating into admin windows. If one opens while the button is
+held, the release can get lost, and the recording runs until the next press
+or the 5 minute cap.
+
+SETUP.md now has admin as an optional step. Its `schtasks` one-liner is gone.
+It gave wisprclone.py without a path, so the task couldn't find the app, and
+Windows closes a task made that way after three days.
+
 ## 2026-12-31 — Pin every package, not just the main 12
 
 requirements.txt named 12 packages, and pip took the newest version it could

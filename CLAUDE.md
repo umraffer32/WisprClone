@@ -110,9 +110,9 @@ onboarding work unless explicitly asked.
 ## Launching and restarting — read before touching a running instance
 
 - The app auto-starts via the Task Scheduler task `WisprClone` (at logon,
-  RunLevel Highest). NOT the Startup folder: the exe carries a RUNASADMIN
-  compat flag (needed so dictation reaches elevated windows), and Windows
-  silently skips elevated Startup-folder shortcuts.
+  RunLevel Limited). It ran elevated until 2026-12-31 and no longer does (see
+  LOG.md), so it can't see the button or paste while an elevated window is in
+  front. That's expected, not a bug.
 - To restart after code changes: tray icon → Restart, or
   `Start-ScheduledTask -TaskName WisprClone` after killing the old process.
 - The app also relaunches itself, unprompted, when `tick()`'s driver
@@ -123,7 +123,8 @@ onboarding work unless explicitly asked.
   and dies with ModuleNotFoundError. The launcher is
   `.venv\Scripts\WisprClone.exe` with `wisprclone.py` as the argument and the
   project root as cwd.
-- The running process is elevated; a non-elevated shell cannot kill it.
+- The running process isn't elevated, so a normal shell can stop it. Ask
+  first, since a dictation may be in progress.
 - Single instance is enforced by a named mutex; the old process must be gone
   before a new launch does anything.
 

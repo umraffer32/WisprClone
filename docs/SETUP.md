@@ -36,15 +36,15 @@ If you skip this, the app starts, but transcription fails and `wisprclone.log` s
 Copy-Item .venv\Scripts\pythonw.exe .venv\Scripts\WisprClone.exe
 ```
 
-This looks pointless but isn't: it's a byte-for-byte copy of `pythonw.exe` under a different name. The RUNASADMIN compatibility flag a couple steps down is set on this exact file path, not on `pythonw.exe` in general — naming it separately is what keeps every other Python script in the venv from also launching elevated.
+This looks pointless but isn't. It's a byte-for-byte copy of `pythonw.exe` under its own name. The tray's Restart looks for it by that name, and if you ever set it to run as admin (the optional step below), every other Python script in the venv stays out of it.
 
-## First launch — bare, no elevation, no autostart yet
+## First launch — bare, no autostart yet
 
 ```powershell
 .venv\Scripts\WisprClone.exe wisprclone.py
 ```
 
-Run this from a normal (non-admin) terminal, sitting in the repo root. You should get a tray icon, and pressing the mouse's forward button (X2) should record and paste a transcription on release. Get this working before adding elevation or autostart — it isolates problems to one thing at a time.
+Run this from a normal (non-admin) terminal, sitting in the repo root. You should get a tray icon, and pressing the mouse's forward button (X2) should record and paste a transcription on release. Get this working before adding autostart — it isolates problems to one thing at a time.
 
 One trap to avoid: never launch `pythonw.exe wisprclone.py` directly. It skips the venv wiring entirely and dies with `ModuleNotFoundError`. Always go through the exe you just copied.
 
@@ -81,33 +81,31 @@ The start/stop cue (`cue` in `config.toml`) plays two clips: `sounds/dictation-s
 
 The start clip's own measured duration sets how long the recorded buffer gets muted right after the button press (`audio.py`'s `Cue.start_duration_s` plus `CUE_MUTE_MARGIN_S`) — see LOG.md/BUGS.md 2026-09-02 for why: the first version of this feature had no such mute and the clip's own sound bled into the mic. A longer or louder replacement clip just works; the mute window follows it automatically, no config change needed.
 
-## RUNASADMIN — reaching elevated windows
-
-Some apps you might dictate into (an elevated terminal, an installer) run elevated themselves, and Windows won't deliver keyboard/mouse input from a non-elevated process into an elevated one. WisprClone needs to run elevated too, or dictation just silently won't reach those windows.
-
-Right-click `.venv\Scripts\WisprClone.exe` → Properties → Compatibility tab → check "Run this program as an administrator" → OK.
-
-(For the curious: this writes a per-user compatibility flag to `HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers`, keyed to the exact exe path. You don't need to touch the registry directly — the Properties dialog does this for you.)
-
-This elevation requirement is also *why* the next step uses Task Scheduler instead of a normal Startup shortcut: Windows silently skips Startup-folder shortcuts whose target is RUNASADMIN-flagged. A shortcut there would just never run, with no error anywhere.
-
 ## Task Scheduler autostart
 
 Open Task Scheduler → Create Task (not "Create Basic Task," you need the extra options):
 
-- **General**: name it `WisprClone`. Under Security options, select "Run with highest privileges."
+- **General**: name it `WisprClone`. Leave "Run only when user is logged on" selected and "Run with highest privileges" unchecked.
 - **Triggers**: New → "At log on."
 - **Actions**: New → Start a program.
   - Program/script: `C:\path\to\WisprClone\.venv\Scripts\WisprClone.exe`
-  - Add arguments: `wisprclone.py`
+  - Add arguments: `C:\path\to\WisprClone\wisprclone.py`
   - Start in: `C:\path\to\WisprClone`
-- Leave "Run only when user is logged on" selected.
+- **Conditions**: uncheck "Start the task only if the computer is on AC power."
+- **Settings**: uncheck "Stop the task if it runs longer than," or Windows closes the app after three days.
 
-If you're comfortable with the command line, the equivalent is faster (though `schtasks` alone can't set "Start in" — either set it afterward in the Actions tab, or skip it, since `wisprclone.py` resolves its own file paths relative to itself, not the working directory):
+## Optional: dictating into admin windows
 
-```powershell
-schtasks /create /tn WisprClone /tr "'C:\path\to\WisprClone\.venv\Scripts\WisprClone.exe' wisprclone.py" /sc onlogon /rl highest
-```
+Windows hides your mouse and keyboard from normal programs while an admin window is in front, like an admin terminal or an installer. WisprClone doesn't hear the button there.
+
+I ran it as admin until 2026-12-31 because of one admin terminal. I've turned that off. The app starts at every login, and any program you run can edit its files, so anything bad on the PC could have used it to get admin rights.
+
+If you need it anyway, change both of these:
+
+- Right-click `.venv\Scripts\WisprClone.exe` → Properties → Compatibility tab → check "Run this program as an administrator" → OK. (For the curious, this writes a RUNASADMIN flag to `HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers`, keyed to the exact exe path.)
+- In the scheduled task, check "Run with highest privileges."
+
+Keep the scheduled task if you do. Windows silently skips a Startup-folder shortcut to a program that needs admin, with no error anywhere.
 
 ## Verifying it all works
 
@@ -133,8 +131,8 @@ push checks the docs and tries a changed `cleanup.py` on your past dictations.
 
 **The app vanished after an NVIDIA driver update.** A driver install swaps the kernel driver under any running process and invalidates its CUDA context, and the crash that follows is an `abort()` inside ctranslate2, not a Python exception, so nothing gets logged. The app now watches the driver version through NVML and relaunches itself when it changes, but only once it's idle, so a driver update landing mid-dictation still takes the process with it. Check `wisprclone.log` for a `nvidia driver changed` line to tell a handled swap from a real crash.
 
-**Dictation doesn't reach one specific elevated app.** WisprClone itself probably isn't elevated. Recheck the RUNASADMIN compatibility flag on `.venv\Scripts\WisprClone.exe` specifically — not `pythonw.exe`, the actual copy you made.
+**The button does nothing in one specific window.** That window is probably running as admin. Open the program normally instead, or see the optional admin step above.
 
-**It doesn't start automatically at login.** Run `Get-ScheduledTask -TaskName WisprClone` — it should show `Ready`. A plain Startup-folder shortcut gets silently skipped when its target is RUNASADMIN-flagged, which is exactly why this uses Task Scheduler instead.
+**It doesn't start automatically at login.** Run `Get-ScheduledTask -TaskName WisprClone` — it should show `Ready`, or that it's running while the app is up.
 
 **`ModuleNotFoundError` when you try to test something quickly.** You launched bare `pythonw.exe wisprclone.py` instead of going through `.venv\Scripts\WisprClone.exe wisprclone.py` (or the scheduled task). The bare launch skips the venv wiring entirely.
