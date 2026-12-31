@@ -3,6 +3,19 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-30 — Ask a real text box in the leading-space test
+
+The rule's test fakes what a box says about its cursor, so it still passes
+with the cursor read broken. A code review the same day found that all five
+earlier leading-space bugs could come back together without a test failing,
+for the same reason. The test now also puts five cases to a hidden RichEdit
+box, the kind Notepad uses, through real UI Automation. It fails on the code
+from before the fix below, and with the cursor read broken. It takes about a
+tenth of a second and runs in pre-commit and CI with the rest.
+
+Chrome and Firefox stay a check to run by hand. Two installed browsers, a
+private desktop and 40 seconds are too much for every push.
+
 ## 2026-12-30 — Decide the leading space from the text before the cursor
 
 `needs_leading_space()` went by the end of the field, so blank lines below
