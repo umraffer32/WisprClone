@@ -3,6 +3,21 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-30 — Decide the leading space from the text before the cursor
+
+`needs_leading_space()` went by the end of the field, so blank lines below
+the cursor cost Notepad its space (BUGS.md, same date). It now asks the
+control for the cursor's line and looks at the part in front of the cursor.
+
+Tried on 62 boxes on an invisible desktop, each with a known right answer.
+Right answers, new rule against old: RichEdit 11 and 7 of 11, Chrome 19 and
+14 of 20, Firefox 16 and 14 of 20, the classic Windows edit box 7 and 7 of
+11. No box got worse. The first version took only the character before the
+cursor. It also scored 19 in Chrome, but it put a stray space on every new
+blank paragraph, which is how a chat box starts a line. The classic edit box
+never says where its cursor is, and Firefox's plain inputs didn't on that
+desktop, so those fall back to the old rule. The extra read takes 1 to 2ms.
+
 ## 2026-12-30 — Release a modifier before the paste only when it's held
 
 The Ctrl, Shift and Alt releases ahead of each Ctrl+V are there for a key

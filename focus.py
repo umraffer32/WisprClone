@@ -138,16 +138,44 @@ def _browser_field_empty():
         return False
 
 
+def _line_before_cursor():
+    """What the focused control holds in front of its cursor, on the cursor's
+    own line. None when the control won't say where its cursor is."""
+    try:
+        from comtypes.gen import UIAutomationClient as UIA
+        start, end = UIA.TextPatternRangeEndpoint_Start, UIA.TextPatternRangeEndpoint_End
+        pat = _get_uia().GetFocusedElement().GetCurrentPattern(10014)  # UIA_TextPatternId
+        pat = pat.QueryInterface(UIA.IUIAutomationTextPattern)
+        cursor = pat.GetSelection().GetElement(0)
+        line = cursor.Clone()
+        line.MoveEndpointByRange(end, cursor, start)  # a paste replaces a selection
+        line.ExpandToEnclosingUnit(UIA.TextUnit_Line)
+        line.MoveEndpointByRange(end, cursor, start)
+        if line.CompareEndpoints(start, pat.DocumentRange, start) < 0:
+            line.MoveEndpointByRange(start, pat.DocumentRange, start)  # not a label beside the box
+        return line.GetText(-1)
+    except Exception:
+        log.debug("UIA cursor read failed", exc_info=True)
+        return None
+
+
 def needs_leading_space(field):
     """True when a paste into the focused control, whose text focused_text()
     read as `field`, needs a space in front of it so the words don't run
-    together with what's already there. An empty field, or one already
-    ending in whitespace, doesn't. An unreadable field (None) keeps the
-    space: a stray space is invisible and send boxes trim it, glued words
-    corrupt the dictation."""
+    together with what's already there. That's up to the text in front of
+    the cursor, not the end of the field: blank lines below the cursor made
+    Notepad pastes run together (reported 2026-12-30). The end stands in
+    when the control won't say where its cursor is. An unreadable field
+    (None) keeps the space: a stray space is invisible and send boxes trim
+    it, glued words corrupt the dictation."""
     if field is None:
         return True
-    if not field or field[-1].isspace():
+    if not field or field.isspace():
+        return False
+    before = _line_before_cursor()
+    if before is None:
+        before = field
+    if not before or before[-1].isspace():
         return False
     return not _browser_field_empty()
 
