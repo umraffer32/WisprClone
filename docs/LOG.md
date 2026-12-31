@@ -3,6 +3,43 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-30 — Ask a real text box in the leading-space test
+
+The rule's test fakes what a box says about its cursor, so it still passes
+with the cursor read broken. A code review the same day found that all five
+earlier leading-space bugs could come back together without a test failing,
+for the same reason. The test now also puts five cases to a hidden RichEdit
+box, the kind Notepad uses, through real UI Automation. It fails on the code
+from before the fix below, and with the cursor read broken. It takes about a
+tenth of a second and runs in pre-commit and CI with the rest.
+
+Chrome and Firefox stay a check to run by hand. Two installed browsers, a
+private desktop and 40 seconds are too much for every push.
+
+## 2026-12-30 — Decide the leading space from the text before the cursor
+
+`needs_leading_space()` went by the end of the field, so blank lines below
+the cursor cost Notepad its space (BUGS.md, same date). It now asks the
+control for the cursor's line and looks at the part in front of the cursor.
+
+Tried on 62 boxes on an invisible desktop, each with a known right answer.
+Right answers, new rule against old: RichEdit 11 and 7 of 11, Chrome 19 and
+14 of 20, Firefox 16 and 14 of 20, the classic Windows edit box 7 and 7 of
+11. No box got worse. The first version took only the character before the
+cursor. It also scored 19 in Chrome, but it put a stray space on every new
+blank paragraph, which is how a chat box starts a line. The classic edit box
+never says where its cursor is, and Firefox's plain inputs didn't on that
+desktop, so those fall back to the old rule. The extra read takes 1 to 2ms.
+
+## 2026-12-30 — Release a modifier before the paste only when it's held
+
+The Ctrl, Shift and Alt releases ahead of each Ctrl+V are there for a key
+that's physically held, but they went out every time. The lone Alt release
+opened Notepad's menu shortcuts and lost the paste (BUGS.md, same date).
+`GetAsyncKeyState` now says which ones are down. tests/test_paste_keys.py
+fails with the old behavior put back. Confirmed live in Notepad after a
+restart.
+
 ## 2026-12-30 — Add a narrated video tour and play it on the README
 
 `docs/video/wisprclone-tour.mp4` follows one dictation through the app in

@@ -95,7 +95,7 @@ onboarding work unless explicitly asked.
   pipeline change dates it. The README plays a 720p copy uploaded to GitHub,
   so a new render needs a new upload and a new link there.
 - `tests/` — one check per past bug, for whatever can be tested without a
-  mic, a GPU or a real window. Run them with
+  mic, a GPU or another app's window. Run them with
   `.venv\Scripts\python.exe -m unittest discover -b -s tests` (about a second).
 - `.githooks/` — `pre-commit` runs the tests and refuses private files and
   dictated text (`private_files.py`). `pre-push` checks that the names in the
