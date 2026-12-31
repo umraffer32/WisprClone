@@ -3,6 +3,28 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-31 — Pin every package, not just the main 12
+
+requirements.txt named 12 packages, and pip took the newest version it could
+of the 27 they bring in. This PC has had the same set since 2026-08-21, but
+GitHub installs from scratch on every test run. By now 17 of the 27 are newer
+there, and 3 more have been replaced by other packages. The biggest jump is
+huggingface-hub, which finds the model at startup, from 1.28.0 to 2.9.0. The
+tests pass on that set, but they never load the model, so the first real
+dictation on it would have been on a rebuilt `.venv`.
+
+All 27 are now pinned to the versions on this PC, except av. Its 18.1.0 was
+pulled from PyPI for a memory bug in decoding some audio files, so the file
+asks for the fixed 18.1.1. This PC still has 18.1.0, and that doesn't matter
+here. The app never decodes a file, and it already runs fine with av blocked
+(BUGS.md, 2026-08-28). comtypes sits with the main packages, because the
+app's own code imports it.
+
+The catch is that pinned versions don't pick up security fixes. certifi,
+filelock and setuptools already have known holes in these versions. The app
+makes no network calls, takes no file locks and installs nothing while it
+runs, so it never reaches them.
+
 ## 2026-12-30 — Ask a real text box in the leading-space test
 
 The rule's test fakes what a box says about its cursor, so it still passes

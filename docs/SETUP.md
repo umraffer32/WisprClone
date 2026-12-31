@@ -18,7 +18,7 @@ python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 ```
 
-pip will also pull in a couple of undeclared dependencies (`comtypes`, for one) as part of installing `pycaw` — nothing extra to do there, just don't be surprised to see them in the venv.
+requirements.txt pins everything, including the packages the main ones bring in, so a new install gets the same versions every time.
 
 ## Pre-download the whisper model
 
