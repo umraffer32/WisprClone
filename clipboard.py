@@ -6,6 +6,7 @@ import threading
 import time
 
 import pywintypes
+import win32api
 import win32clipboard
 from pynput.keyboard import Controller, Key
 
@@ -162,9 +163,12 @@ class Clipboard:
         finally:
             win32clipboard.CloseClipboard()
 
-        # A physically held modifier would corrupt the Ctrl+V chord
+        # A physically held modifier would corrupt the Ctrl+V chord. Only one
+        # that's really down gets released: Notepad takes a stray Alt release
+        # as a tap on Alt, opens its menu shortcuts, and loses the paste
         for mod in (Key.ctrl, Key.shift, Key.alt):
-            self.kb.release(mod)
+            if win32api.GetAsyncKeyState(mod.value.vk) & 0x8000:
+                self.kb.release(mod)
         with self.kb.pressed(Key.ctrl):
             self.kb.tap("v")
         # the user has their text from here on; returned so the job line's

@@ -3,6 +3,15 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2026-12-30 — Release a modifier before the paste only when it's held
+
+The Ctrl, Shift and Alt releases ahead of each Ctrl+V are there for a key
+that's physically held, but they went out every time. The lone Alt release
+opened Notepad's menu shortcuts and lost the paste (BUGS.md, same date).
+`GetAsyncKeyState` now says which ones are down. tests/test_paste_keys.py
+fails with the old behavior put back. Confirmed live in Notepad after a
+restart.
+
 ## 2026-12-30 — Add a narrated video tour and play it on the README
 
 `docs/video/wisprclone-tour.mp4` follows one dictation through the app in

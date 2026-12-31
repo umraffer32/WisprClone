@@ -7,6 +7,21 @@ pasted wrong text, or had to be diagnosed and worked around belongs here.
 Newest first, same as LOG.md. Each entry covers symptom, root cause, fix,
 and status.
 
+## 2026-12-30 — Nothing pasted into Notepad
+
+Symptom: six dictations in a row into Notepad went nowhere, and neither did
+the pill's repaste. The log showed a normal Ctrl+V each time, then a
+`landed miss` with no text box found. A screenshot showed Notepad's Alt
+shortcut letters across its toolbar, popping up as the paste arrived. Root
+cause: `_paste()` released Ctrl, Shift and Alt before every Ctrl+V in case
+one was held. With nothing held, that sent Notepad a lone Alt release. It
+took that as a tap on Alt and opened its shortcuts, and the Ctrl+V was lost
+to them. The same Notepad build took a dictation fine the day before, so a
+stray release doesn't always do it. What makes the difference isn't known.
+Fix: only a modifier that's really down gets released.
+
+Status: FIXED, confirmed live the same day in Notepad.
+
 ## 2026-12-29 — Leading space in Gmail's search box, Firefox this time
 
 Symptom: with the entry below fixed in Chrome, dictating into Gmail's search
