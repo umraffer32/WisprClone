@@ -3,6 +3,23 @@
 Newest first. Decision-level: why things changed and what testing showed.
 Diff-level detail lives in git history.
 
+## 2027-01-01 — Decide a terminal's leading space from its cursor
+
+Terminals always got a leading space (BUGS.md, same date).
+`needs_leading_space()` now asks for the cursor even when the caller has no
+field text, which is what both callers pass for a terminal. They still don't
+read a terminal's text, so continuation stitching stays off there and can't
+put a period into a command.
+
+The fix only works if the Claude CLI moves the terminal's real cursor as you
+type, so that was checked first, in a hidden copy of the CLI. The cursor
+sat after "❯ " in an empty prompt and in front of the grey hint, after
+"hello" once that was typed, and followed the text onto a wrapped line. In
+Windows Terminal it read the same 3,807 times in 25 seconds while Claude was
+working, 7.6ms at the slowest. A program that draws its own cursor and leaves
+the real one somewhere else would get the wrong answer. Text highlighted in
+the terminal could too, since it's reported in place of the cursor.
+
 ## 2026-12-31 — Stop running as admin
 
 The app has run as admin since 2026-08-22, when the button did nothing in a

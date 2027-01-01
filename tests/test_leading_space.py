@@ -1,6 +1,6 @@
-"""When a paste needs a space in front of it. Six bugs came from this one
-decision (docs/BUGS.md: 2026-08-27, 2026-09-07, three on 2026-12-29 and
-2026-12-30)."""
+"""When a paste needs a space in front of it. Seven bugs came from this one
+decision (docs/BUGS.md: 2026-08-27, 2026-09-07, three on 2026-12-29,
+2026-12-30 and 2027-01-01)."""
 
 import queue
 import threading
@@ -25,6 +25,8 @@ BOXES = {
     "won't say where the cursor is": ("Hello", None, False, True),
     "won't say, and ends in a new line": ("Hello\n", None, False, False),
     "unreadable": (None, None, False, True),
+    "a terminal's empty prompt": (None, "\u276f\xa0", False, False),
+    "a terminal prompt with words in it": (None, "\u276f\xa0Brother what?", False, True),
     "YouTube's empty search box": ("\ufffc", None, True, False),
     "Gmail's empty search box, showing its hint": ("Search mail", None, True, False),
     "ends in an emoji": ("Hello \ufffc", None, False, True),

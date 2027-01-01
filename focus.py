@@ -165,16 +165,17 @@ def needs_leading_space(field):
     together with what's already there. That's up to the text in front of
     the cursor, not the end of the field: blank lines below the cursor made
     Notepad pastes run together (reported 2026-12-30). The end stands in
-    when the control won't say where its cursor is. An unreadable field
-    (None) keeps the space: a stray space is invisible and send boxes trim
-    it, glued words corrupt the dictation."""
-    if field is None:
-        return True
-    if not field or field.isspace():
+    when the control won't say where its cursor is. Callers pass None for a
+    terminal, whose text is the whole screen, but its cursor still answers.
+    With neither to go by, the space stays: a stray space is invisible and
+    send boxes trim it, glued words corrupt the dictation."""
+    if field is not None and (not field or field.isspace()):
         return False
     before = _line_before_cursor()
     if before is None:
         before = field
+    if before is None:
+        return True
     if not before or before[-1].isspace():
         return False
     return not _browser_field_empty()
