@@ -421,7 +421,7 @@ class Transcriber(threading.Thread):
                 # blind heuristic (same window within continuation_gap_s).
                 # Terminals never stitch (a period would corrupt a command)
                 # and skip the read: their UIA text is the whole viewport,
-                # not the input line.
+                # not the input line. Their leading space goes by the cursor.
                 hwnd = foreground_window()
                 terminal = is_terminal()
                 field = None if terminal else focused_text()

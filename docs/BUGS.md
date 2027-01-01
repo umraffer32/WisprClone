@@ -7,6 +7,20 @@ pasted wrong text, or had to be diagnosed and worked around belongs here.
 Newest first, same as LOG.md. Each entry covers symptom, root cause, fix,
 and status.
 
+## 2027-01-01 — Leading space in the Claude CLI's empty prompt
+
+Symptom: dictating into an empty Claude CLI prompt in Windows Terminal put a
+space in front of the text. Root cause: terminals were never read, because
+their text is the whole screen and not just the input line, and a box that
+can't be read always gets the space. That was deliberate on 2026-08-27, four
+months before the rule could ask for the cursor. Fix:
+`focus.needs_leading_space()` now asks a terminal for its cursor too. In an
+empty prompt the text in front of it is the prompt's own "❯ ", which already
+ends in a space.
+
+Status: FIXED, confirmed live the same day in the Claude CLI, both in an empty
+prompt and with a second dictation after the first.
+
 ## 2026-12-30 — Missing space between dictations in Notepad
 
 Symptom: once pastes reached Notepad again (entry below), each dictation ran

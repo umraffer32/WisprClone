@@ -259,7 +259,8 @@ def main():
         # at click time. Prepending a space unconditionally put one at the
         # start of every repaste into an empty box (reported 2026-09-07).
         # Terminals skip the read for the reason the first paste does:
-        # their UIA text is the whole viewport, not the input line.
+        # their UIA text is the whole viewport, not the input line. The
+        # rule goes by their cursor instead.
         field = None if is_terminal() else focused_text()
         text = status.last_text
         if needs_leading_space(field):
